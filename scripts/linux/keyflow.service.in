@@ -3,6 +3,10 @@ Description=Keyflow keyboard remapper (experimental)
 Requires=@DEVICE_UNIT@
 After=systemd-udevd.service @DEVICE_UNIT@
 BindsTo=@DEVICE_UNIT@
+# A failure (e.g. SYN_DROPPED on resume from suspend) restarts through the
+# guarded startup below; more than 5 failures in 2 minutes leaves it stopped.
+StartLimitIntervalSec=120
+StartLimitBurst=5
 
 [Service]
 Type=exec
@@ -16,7 +20,8 @@ RuntimeDirectory=keyflow
 RuntimeDirectoryMode=0700
 Environment=XDG_RUNTIME_DIR=/run/keyflow
 UMask=0077
-Restart=no
+Restart=on-failure
+RestartSec=2s
 TimeoutStopSec=5s
 KillMode=control-group
 NoNewPrivileges=yes

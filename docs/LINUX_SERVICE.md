@@ -25,7 +25,10 @@ permissions. A private `/run/keyflow` directory supplies `XDG_RUNTIME_DIR`.
 Startup waits briefly for every selected key to be released. The backend then
 rechecks the physical state and virtual output before grabbing the keyboard.
 Held keys, missing access, selected-device loss or queue overflow fail closed.
-The service does not restart automatically or reconnect a lost device.
+After a failure, such as queue overflow when the laptop resumes from suspend,
+systemd restarts the service through the same guarded startup. More than five
+failures in two minutes leaves it stopped. A clean stop or a lost device is not
+restarted, so a removed keyboard is still not reconnected.
 
 ## Prerequisites and device selection
 
