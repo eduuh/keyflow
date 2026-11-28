@@ -8,12 +8,9 @@ using V = KidsMode::Verdict;
 namespace {
 
 V toggle(KidsMode& kids) {
-  EXPECT_EQ(kids.filter(KeyEvent(SC_LCTRL, true)), kids.active() ? V::Drop : V::Pass);
-  EXPECT_EQ(kids.filter(KeyEvent(SC_LALT, true)), kids.active() ? V::Drop : V::Pass);
-  const V RESULT = kids.filter(KeyEvent(SC_K, true));
-  EXPECT_EQ(kids.filter(KeyEvent(SC_K, false)), V::Pass);
-  EXPECT_EQ(kids.filter(KeyEvent(SC_LALT, false)), V::Pass);
-  EXPECT_EQ(kids.filter(KeyEvent(SC_LCTRL, false)), V::Pass);
+  const V RESULT = kids.filter(KeyEvent(SC_F12, true));
+  EXPECT_EQ(kids.filter(KeyEvent(SC_F12, KeyAction::Repeat)), V::Drop);
+  EXPECT_EQ(kids.filter(KeyEvent(SC_F12, false)), V::Drop);
   return RESULT;
 }
 
@@ -27,7 +24,7 @@ TEST(KidsModeTest, OffByDefaultPassesEverything) {
   EXPECT_EQ(kids.filter(KeyEvent(SC_K, false)), V::Pass);
 }
 
-TEST(KidsModeTest, CtrlAltKTogglesAndDropsPressesWhileOn) {
+TEST(KidsModeTest, F12TogglesAndDropsPressesWhileOn) {
   KidsMode kids;
   EXPECT_EQ(toggle(kids), V::Toggled);
   EXPECT_TRUE(kids.active());
@@ -42,18 +39,17 @@ TEST(KidsModeTest, CtrlAltKTogglesAndDropsPressesWhileOn) {
   EXPECT_EQ(kids.filter(KeyEvent(SC_A, true)), V::Pass);
 }
 
-TEST(KidsModeTest, RightModifiersAlsoToggle) {
+TEST(KidsModeTest, F12NeverReachesApps) {
   KidsMode kids;
-  (void)kids.filter(KeyEvent(SC_RCTRL, true));
-  (void)kids.filter(KeyEvent(SC_RALT, true));
-  EXPECT_EQ(kids.filter(KeyEvent(SC_K, true)), V::Toggled);
+  (void)toggle(kids);
+  (void)toggle(kids);
+  EXPECT_FALSE(kids.active());
+  EXPECT_EQ(kids.filter(KeyEvent(SC_F12, false)), V::Drop);
 }
 
-TEST(KidsModeTest, KWithoutBothModifiersDoesNotToggle) {
+TEST(KidsModeTest, CtrlAltKNoLongerToggles) {
   KidsMode kids;
   (void)kids.filter(KeyEvent(SC_LCTRL, true));
-  EXPECT_EQ(kids.filter(KeyEvent(SC_K, true)), V::Pass);
-  (void)kids.filter(KeyEvent(SC_LCTRL, false));
   (void)kids.filter(KeyEvent(SC_LALT, true));
   EXPECT_EQ(kids.filter(KeyEvent(SC_K, true)), V::Pass);
   EXPECT_FALSE(kids.active());

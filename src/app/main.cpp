@@ -134,7 +134,7 @@ bool processEvent(Application& app, const KeyEvent& event) {
         const bool ON = app.kidsMode().active();
         std::cout << "[Main] Kids mode " << (ON ? "ON: keyboard locked" : "OFF") << "\n";
         app.sysTray().showNotification(
-            "Keyflow", ON ? "Kids mode on: keyboard locked (Ctrl+Alt+K to unlock)"
+            "Keyflow", ON ? "Kids mode on: keyboard locked (F12 to unlock)"
                           : "Kids mode off");
         return true;
     }
