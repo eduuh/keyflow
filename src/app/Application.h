@@ -1,6 +1,7 @@
 #pragma once
 
 #include "app/Config.h"
+#include "app/KidsMode.h"
 #include "app/OutputDispatcher.h"
 #include "hardware/Scancodes.h"
 #include "pipeline/Pipeline.h"
@@ -79,6 +80,7 @@ class Application {
     Pipeline& pipeline() noexcept { return pipeline_; }
     ISystemTray& sysTray() noexcept { return *sysTray_; }
     OutputDispatcher& dispatcher() noexcept { return dispatcher_; }
+    KidsMode& kidsMode() noexcept { return kidsMode_; }
 
     ModifierTracker& modifierTracker() noexcept { return *modifierTracker_; }
     void setModifierTracker(ModifierTracker* tracker) noexcept { modifierTracker_ = tracker; }
@@ -113,6 +115,7 @@ class Application {
     std::unique_ptr<ISystemTray> sysTray_;
     Pipeline pipeline_;
     OutputDispatcher dispatcher_;
+    KidsMode kidsMode_;
     std::atomic<bool> running_{true};
     ModifierTracker* modifierTracker_ = nullptr;
 };

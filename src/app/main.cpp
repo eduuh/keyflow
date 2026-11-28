@@ -129,6 +129,21 @@ std::optional<JsonConfig> loadAndValidateConfig(IPlatformInit& platform,
 }
 
 bool processEvent(Application& app, const KeyEvent& event) {
+    switch (app.kidsMode().filter(event)) {
+    case KidsMode::Verdict::Toggled: {
+        const bool ON = app.kidsMode().active();
+        std::cout << "[Main] Kids mode " << (ON ? "ON: keyboard locked" : "OFF") << "\n";
+        app.sysTray().showNotification(
+            "Keyflow", ON ? "Kids mode on: keyboard locked (Ctrl+Alt+K to unlock)"
+                          : "Kids mode off");
+        return true;
+    }
+    case KidsMode::Verdict::Drop:
+        return true;
+    case KidsMode::Verdict::Pass:
+        break;
+    }
+
     if (!event.native && event.isDown && event.scancode == SC_ESCAPE &&
         app.dispatcher().physicalCtrlHeld()) {
         DEBUG_LOG("\n[Main] Ctrl+Escape, exiting...\n");

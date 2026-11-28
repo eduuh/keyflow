@@ -28,6 +28,12 @@ events to disk, so leave it off for normal use.
 
 Press `Ctrl+Escape` to exit.
 
+### Kids mode
+
+Press physical `Ctrl+Alt+K` to lock the keyboard: every key press is swallowed
+until you press `Ctrl+Alt+K` again. `Ctrl+Escape` is locked too, so on Linux stop
+a locked instance with `Ctrl+C` in its terminal or SIGTERM.
+
 ## Linux quick start (experimental)
 
 Build with CMake, a C++17 compiler, pkg-config and libevdev development headers;
