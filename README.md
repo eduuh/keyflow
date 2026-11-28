@@ -30,8 +30,8 @@ Press `Ctrl+Escape` to exit.
 
 ### Kids mode
 
-Press physical `Ctrl+Alt+K` to lock the keyboard: every key press is swallowed
-until you press `Ctrl+Alt+K` again. `Ctrl+Escape` is locked too, so on Linux stop
+Press `F12` to lock the keyboard: every key press is swallowed until you press
+`F12` again. F12 itself never reaches apps. `Ctrl+Escape` is locked too, so on Linux stop
 a locked instance with `Ctrl+C` in its terminal or SIGTERM.
 
 ## Linux quick start (experimental)
