@@ -354,6 +354,33 @@ std::vector<Script> chordScripts() {
     };
 }
 
+// OutputDispatcher::shutdown() guarantees ordinary keys are released before
+// modifiers. Within each group the order follows unordered_map iteration,
+// which differs between standard libraries, so each group is sorted. A
+// modifier released before an ordinary key is flagged.
+std::string formatShutdown(const std::vector<KeyEvent>& events) {
+    std::vector<std::string> ordinary;
+    std::vector<std::string> modifiers;
+    bool orderBroken = false;
+    for (const auto& e : events) {
+        const bool modifier = !e.native && isModifierKey(e.scancode);
+        orderBroken = orderBroken || (!modifier && !modifiers.empty());
+        (modifier ? modifiers : ordinary).push_back(formatEvent(e));
+    }
+    std::sort(ordinary.begin(), ordinary.end());
+    std::sort(modifiers.begin(), modifiers.end());
+    std::string out;
+    for (const auto* group : {&ordinary, &modifiers}) {
+        for (const auto& e : *group) {
+            out += (out.empty() ? "" : " ") + e;
+        }
+    }
+    if (orderBroken) {
+        out += " !modifier-before-key";
+    }
+    return out.empty() ? "-" : out;
+}
+
 std::vector<std::string> driveScripts(const std::string& config) {
     std::vector<std::string> lines;
     for (const auto& script : chordScripts()) {
@@ -370,7 +397,7 @@ std::vector<std::string> driveScripts(const std::string& config) {
         if (script.shutdownAfter) {
             hardware.events.clear();
             dispatcher.shutdown();
-            line += " [shutdown -> " + formatEvents(hardware.events) + "]";
+            line += " [shutdown -> " + formatShutdown(hardware.events) + "]";
         }
         line += " mods=" + hex(harness.currentModifiers(), 8);
         lines.push_back(line);
