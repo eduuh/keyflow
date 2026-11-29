@@ -11,8 +11,19 @@
 #include "ResolvedConfig.h"
 
 #include <memory>
+#include <optional>
 
 namespace keyflow {
+
+/**
+ * @brief A built pipeline plus its ModifierTracker (nullptr when the config
+ * needs none). The tracker is owned by the pipeline and stays valid when the
+ * pipeline is moved.
+ */
+struct BuiltPipeline {
+    Pipeline pipeline;
+    ModifierTracker* modifierTracker = nullptr;
+};
 
 /**
  * @brief Builds Pipeline from a resolved config
@@ -25,25 +36,24 @@ namespace keyflow {
 class ConfigBuilder {
   public:
     /**
-     * @brief Build pipeline from JSON configuration
-     * @return false if the config does not validate (nothing useful is built)
+     * @brief Build a pipeline from JSON configuration
+     * @return nullopt if the config does not validate
      */
-    [[nodiscard]] static bool buildPipeline(const JsonConfig& config, Pipeline& pipeline,
-                                            ModifierTracker** modTrackerOut = nullptr) {
+    [[nodiscard]] static std::optional<BuiltPipeline> build(const JsonConfig& config) {
         const auto resolved = resolveConfig(config);
         if (!resolved.validation) {
-            return false;
+            return std::nullopt;
         }
-        buildPipeline(resolved.config, pipeline, modTrackerOut);
-        return true;
+        return build(resolved.config);
     }
 
     /**
-     * @brief Build pipeline from a validated, resolved configuration
-     * @param modTrackerOut Optional pointer to receive the ModifierTracker (or nullptr)
+     * @brief Build a pipeline from a validated, resolved configuration
      */
-    static void buildPipeline(const ResolvedConfig& config, Pipeline& pipeline,
-                              ModifierTracker** modTrackerOut = nullptr) {
+    [[nodiscard]] static BuiltPipeline build(const ResolvedConfig& config) {
+        BuiltPipeline built;
+        Pipeline& pipeline = built.pipeline;
+
         // Step 1: Rewire if we have remappings
         if (!config.remaps.empty()) {
             auto rewire = std::make_unique<Rewire>();
@@ -64,9 +74,7 @@ class ConfigBuilder {
             }
             pipeline.addProcessor(std::move(tracker));
         }
-        if (modTrackerOut) {
-            *modTrackerOut = modTracker;
-        }
+        built.modifierTracker = modTracker;
 
         // Step 3: ComboAdvanced if we have combos or layers
         if (!config.noModCombos.empty() || !config.layers.empty()) {
@@ -82,6 +90,7 @@ class ConfigBuilder {
         if (config.disableCapsLock) {
             pipeline.addProcessor(std::make_unique<CapsLockBlocker>());
         }
+        return built;
     }
 
   private:
