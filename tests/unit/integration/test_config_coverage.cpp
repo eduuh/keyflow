@@ -40,27 +40,8 @@ const char *actionName(Action a) noexcept {
 uint16_t resolveTriggerScancode(const Behavior &b, const JsonConfig &config) {
   if (!b.triggerModifier)
     return 0;
-  switch (modifierNameToBit(*b.triggerModifier)) {
-  case ModifierBit::LeftShift:
-    return SC_LSHIFT;
-  case ModifierBit::RightShift:
-    return SC_RSHIFT;
-  case ModifierBit::LeftCtrl:
-    return SC_LCTRL;
-  case ModifierBit::RightCtrl:
-    return SC_RCTRL;
-  case ModifierBit::LeftAlt:
-    return SC_LALT;
-  case ModifierBit::RightAlt:
-    return SC_RALT;
-  case ModifierBit::LeftWin:
-    return SC_LWIN;
-  case ModifierBit::RightWin:
-    return SC_RWIN;
-  case ModifierBit::PrintScreen:
-    return SC_PRINTSCREEN;
-  default:
-    break;
+  if (uint16_t sc = getModifierScancode(modifierNameToBit(*b.triggerModifier))) {
+    return sc;
   }
   for (const auto &cm : config.customModifiers) {
     if (cm.modifierName == *b.triggerModifier) {

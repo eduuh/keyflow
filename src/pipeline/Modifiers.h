@@ -83,130 +83,102 @@ constexpr uint32_t operator&=(uint32_t& lhs, ModifierBit rhs) noexcept {
 }
 
 /**
- * @brief Check if scancode is a modifier key
+ * @brief One standard modifier: its physical key and its bit.
  */
-constexpr bool isModifierKey(uint16_t scancode) noexcept {
-    return scancode == SC_LSHIFT || scancode == SC_RSHIFT || scancode == SC_LCTRL ||
-           scancode == SC_RCTRL || scancode == SC_LALT || scancode == SC_RALT ||
-           scancode == SC_LWIN || scancode == SC_RWIN || scancode == SC_PRINTSCREEN;
-}
+struct StandardModifier {
+    uint16_t scancode;
+    ModifierBit bit;
+};
+
+/**
+ * @brief The standard modifier keys. Single source for scancode <-> bit lookups.
+ */
+inline constexpr StandardModifier STANDARD_MODIFIERS[] = {
+    {SC_LSHIFT, ModifierBit::LeftShift}, {SC_RSHIFT, ModifierBit::RightShift},
+    {SC_LCTRL, ModifierBit::LeftCtrl},   {SC_RCTRL, ModifierBit::RightCtrl},
+    {SC_LALT, ModifierBit::LeftAlt},     {SC_RALT, ModifierBit::RightAlt},
+    {SC_LWIN, ModifierBit::LeftWin},     {SC_RWIN, ModifierBit::RightWin},
+    {SC_PRINTSCREEN, ModifierBit::PrintScreen},
+};
+
+/**
+ * @brief A config name for a standard modifier (layer triggers use these).
+ */
+struct ModifierName {
+    std::string_view name;
+    ModifierBit bit;
+};
+
+/**
+ * @brief Accepted standard modifier names, case-sensitive. MOD11-13 are
+ * legacy layer aliases. Custom modifiers are resolved by ModifierTracker.
+ */
+inline constexpr ModifierName MODIFIER_NAMES[] = {
+    {"LALT", ModifierBit::LeftAlt},     {"MOD12", ModifierBit::LeftAlt},
+    {"RALT", ModifierBit::RightAlt},    {"MOD11", ModifierBit::RightAlt},
+    {"LCTRL", ModifierBit::LeftCtrl},   {"MOD13", ModifierBit::LeftCtrl},
+    {"LWIN", ModifierBit::LeftWin},     {"PRINT", ModifierBit::PrintScreen},
+    {"LSHIFT", ModifierBit::LeftShift}, {"RSHIFT", ModifierBit::RightShift},
+    {"RCTRL", ModifierBit::RightCtrl},  {"RWIN", ModifierBit::RightWin},
+};
 
 /**
  * @brief Get modifier bit for a given scancode
  * @return ModifierBit value, or ModifierBit::None if not a modifier
  */
 constexpr ModifierBit getModifierBit(uint16_t scancode) noexcept {
-    switch (scancode) {
-        case SC_LSHIFT:
-            return ModifierBit::LeftShift;
-        case SC_RSHIFT:
-            return ModifierBit::RightShift;
-        case SC_LCTRL:
-            return ModifierBit::LeftCtrl;
-        case SC_RCTRL:
-            return ModifierBit::RightCtrl;
-        case SC_LALT:
-            return ModifierBit::LeftAlt;
-        case SC_RALT:
-            return ModifierBit::RightAlt;
-        case SC_LWIN:
-            return ModifierBit::LeftWin;
-        case SC_RWIN:
-            return ModifierBit::RightWin;
-        case SC_PRINTSCREEN:
-            return ModifierBit::PrintScreen;
-        default:
-            return ModifierBit::None;
+    for (const auto& modifier : STANDARD_MODIFIERS) {
+        if (modifier.scancode == scancode) {
+            return modifier.bit;
+        }
     }
-}
-
-/**
- * @brief Type-safe modifier name to bit conversion
- *
- * Using string_view for compile-time string handling where possible.
- * This replaces C-string strcmp() with type-safe comparison.
- *
- * Note: This function handles standard modifiers only. Custom modifiers
- * are resolved at runtime by ModifierTracker.
- */
-constexpr ModifierBit modifierNameToBit(std::string_view modName) noexcept {
-    // Check common names
-    if (modName == "LALT" || modName == "MOD12")
-        return ModifierBit::LeftAlt;
-    if (modName == "RALT" || modName == "MOD11")
-        return ModifierBit::RightAlt;
-    if (modName == "LCTRL" || modName == "MOD13")
-        return ModifierBit::LeftCtrl;
-    if (modName == "LWIN")
-        return ModifierBit::LeftWin;
-    if (modName == "PRINT")
-        return ModifierBit::PrintScreen;
-    if (modName == "LSHIFT")
-        return ModifierBit::LeftShift;
-    if (modName == "RSHIFT")
-        return ModifierBit::RightShift;
-    if (modName == "RCTRL")
-        return ModifierBit::RightCtrl;
-    if (modName == "RWIN")
-        return ModifierBit::RightWin;
-
     return ModifierBit::None;
 }
 
 /**
- * @brief Get custom modifier bit by index (1-23)
+ * @brief Check if scancode is a modifier key (includes PrintScreen)
+ */
+constexpr bool isModifierKey(uint16_t scancode) noexcept {
+    return getModifierBit(scancode) != ModifierBit::None;
+}
+
+/**
+ * @brief Get the physical key of a standard modifier bit
+ * @return Scancode, or 0 for None, custom or combined bits
+ */
+constexpr uint16_t getModifierScancode(ModifierBit bit) noexcept {
+    for (const auto& modifier : STANDARD_MODIFIERS) {
+        if (modifier.bit == bit) {
+            return modifier.scancode;
+        }
+    }
+    return 0;
+}
+
+/**
+ * @brief Standard modifier name to bit (e.g. "LALT" -> LeftAlt)
+ * @return ModifierBit value, or ModifierBit::None if not a standard name
+ */
+constexpr ModifierBit modifierNameToBit(std::string_view modName) noexcept {
+    for (const auto& entry : MODIFIER_NAMES) {
+        if (entry.name == modName) {
+            return entry.bit;
+        }
+    }
+    return ModifierBit::None;
+}
+
+inline constexpr int MAX_CUSTOM_MODIFIERS = 23;
+
+/**
+ * @brief Get custom modifier bit by index (1-23); Custom1 is bit 9
+ * @return ModifierBit value, or ModifierBit::None if out of range
  */
 constexpr ModifierBit getCustomModifierBit(int index) noexcept {
-    switch (index) {
-        case 1:
-            return ModifierBit::Custom1;
-        case 2:
-            return ModifierBit::Custom2;
-        case 3:
-            return ModifierBit::Custom3;
-        case 4:
-            return ModifierBit::Custom4;
-        case 5:
-            return ModifierBit::Custom5;
-        case 6:
-            return ModifierBit::Custom6;
-        case 7:
-            return ModifierBit::Custom7;
-        case 8:
-            return ModifierBit::Custom8;
-        case 9:
-            return ModifierBit::Custom9;
-        case 10:
-            return ModifierBit::Custom10;
-        case 11:
-            return ModifierBit::Custom11;
-        case 12:
-            return ModifierBit::Custom12;
-        case 13:
-            return ModifierBit::Custom13;
-        case 14:
-            return ModifierBit::Custom14;
-        case 15:
-            return ModifierBit::Custom15;
-        case 16:
-            return ModifierBit::Custom16;
-        case 17:
-            return ModifierBit::Custom17;
-        case 18:
-            return ModifierBit::Custom18;
-        case 19:
-            return ModifierBit::Custom19;
-        case 20:
-            return ModifierBit::Custom20;
-        case 21:
-            return ModifierBit::Custom21;
-        case 22:
-            return ModifierBit::Custom22;
-        case 23:
-            return ModifierBit::Custom23;
-        default:
-            return ModifierBit::None;
+    if (index < 1 || index > MAX_CUSTOM_MODIFIERS) {
+        return ModifierBit::None;
     }
+    return static_cast<ModifierBit>(1u << (8 + index));
 }
 
 } // namespace keyflow

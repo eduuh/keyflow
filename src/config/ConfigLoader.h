@@ -29,6 +29,43 @@ struct ValidationResult {
 };
 
 /**
+ * @brief Which entry of "platformOverrides" a config load applies
+ */
+enum class ConfigPlatform { None, Windows, Mac, Linux };
+
+/**
+ * @brief The platform this binary was built for (None if unknown)
+ */
+constexpr ConfigPlatform currentConfigPlatform() noexcept {
+#if defined(_WIN32)
+    return ConfigPlatform::Windows;
+#elif defined(__APPLE__)
+    return ConfigPlatform::Mac;
+#elif defined(__linux__)
+    return ConfigPlatform::Linux;
+#else
+    return ConfigPlatform::None;
+#endif
+}
+
+/**
+ * @brief The "platformOverrides" key for a platform, or nullptr for None
+ */
+constexpr const char* configPlatformKey(ConfigPlatform platform) noexcept {
+    switch (platform) {
+        case ConfigPlatform::Windows:
+            return "windows";
+        case ConfigPlatform::Mac:
+            return "mac";
+        case ConfigPlatform::Linux:
+            return "linux";
+        case ConfigPlatform::None:
+            break;
+    }
+    return nullptr;
+}
+
+/**
  * @brief Loads and validates JSON configuration files
  */
 class ConfigLoader {
@@ -36,10 +73,12 @@ class ConfigLoader {
     /**
      * @brief Load configuration from JSON file
      * @param filepath Path to JSON config file
+     * @param platform Whose platformOverrides entry to apply (default: this build's)
      * @return JsonConfig structure
      * @throws std::runtime_error if file cannot be loaded or parsed
      */
-    [[nodiscard]] static JsonConfig loadFromFile(const std::string& filepath) {
+    [[nodiscard]] static JsonConfig loadFromFile(const std::string& filepath,
+                                                 ConfigPlatform platform = currentConfigPlatform()) {
         // Read file
         std::ifstream file(filepath);
         if (!file.is_open()) {
@@ -55,15 +94,17 @@ class ConfigLoader {
         }
 
         // Convert to JsonConfig
-        return parseConfig(j);
+        return parseConfig(j, platform);
     }
 
     /**
      * @brief Load configuration from JSON string
      * @param jsonStr JSON string
+     * @param platform Whose platformOverrides entry to apply (default: this build's)
      * @return JsonConfig structure
      */
-    [[nodiscard]] static JsonConfig loadFromString(const std::string& jsonStr) {
+    [[nodiscard]] static JsonConfig loadFromString(const std::string& jsonStr,
+                                                   ConfigPlatform platform = currentConfigPlatform()) {
         json j;
         try {
             j = json::parse(jsonStr);
@@ -71,7 +112,7 @@ class ConfigLoader {
             throw std::runtime_error("Failed to parse JSON: " + std::string(e.what()));
         }
 
-        return parseConfig(j);
+        return parseConfig(j, platform);
     }
 
     /**
@@ -141,7 +182,7 @@ class ConfigLoader {
             seenModifierNames.insert(customMod.modifierName);
 
             // Limit to 23 custom modifiers (bits 9-31)
-            if (i >= 23) {
+            if (i >= static_cast<size_t>(MAX_CUSTOM_MODIFIERS)) {
                 result.errors.emplace_back(context,
                                            "Maximum 23 custom modifiers allowed (limit reached)");
                 result.valid = false;
@@ -215,7 +256,7 @@ class ConfigLoader {
     /**
      * @brief Parse JSON object into JsonConfig
      */
-    static JsonConfig parseConfig(const json& j) {
+    static JsonConfig parseConfig(const json& j, ConfigPlatform target) {
         JsonConfig config;
 
         // Version (required)
@@ -260,15 +301,7 @@ class ConfigLoader {
                 throw std::runtime_error("platformOverrides must be an object");
             }
 
-            const char* platform = nullptr;
-#if defined(_WIN32)
-            platform = "windows";
-#elif defined(__APPLE__)
-            platform = "mac";
-#elif defined(__linux__)
-            platform = "linux";
-#endif
-
+            const char* platform = configPlatformKey(target);
             if (platform != nullptr &&
                 j["platformOverrides"].contains(platform)) {
                 const json& override = j["platformOverrides"][platform];
