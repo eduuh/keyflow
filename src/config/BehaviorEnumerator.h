@@ -2,7 +2,7 @@
 
 #include "../pipeline/Modifiers.h"
 #include "JsonConfig.h"
-#include "KeyNameMapper.h"
+#include "ResolvedConfig.h"
 
 #include <cstdint>
 #include <optional>
@@ -38,65 +38,36 @@ struct Behavior {
     std::string configName;                     // Which config this came from
 };
 
-// Resolves a trigger name to a modifier bit, consulting both standard modifiers
-// (LALT/RALT/etc.) and custom modifiers from the config. Custom modifier bits
-// are assigned in declaration order (Custom1, Custom2, ...) — same as
-// ConfigBuilder::registerCustomModifiers at src/config/ConfigBuilder.h:118-134.
-inline uint32_t resolveTriggerBit(const std::string& triggerName, const JsonConfig& config) {
-    uint32_t standardBit = static_cast<uint32_t>(modifierNameToBit(triggerName));
-    if (standardBit != 0) {
-        return standardBit;
-    }
-    for (size_t i = 0; i < config.customModifiers.size(); ++i) {
-        if (config.customModifiers[i].modifierName == triggerName) {
-            return static_cast<uint32_t>(getCustomModifierBit(static_cast<int>(i + 1)));
-        }
-    }
-    return 0;
-}
-
-// Walks a config and produces one Behavior per observable input→output rule.
-// One mapping with N triggers produces N behaviors (one per trigger).
-//
-// Note: malformed entries (unknown key names) are skipped — config validation
-// is ConfigLoader::validate's job, not the enumerator's. Callers should
-// validate before enumerating.
-inline std::vector<Behavior> enumerateBehaviors(const JsonConfig& config,
+// Walks a resolved config and produces one Behavior per observable
+// input→output rule. One mapping with N triggers produces N behaviors (one
+// per trigger). Entries that did not resolve are already absent.
+inline std::vector<Behavior> enumerateBehaviors(const ResolvedConfig& config,
                                                 const std::string& configName = "") {
     std::vector<Behavior> out;
 
     // 1) Remapping — split into Remap vs ModifierRemap by target scancode.
-    for (const auto& [from, to] : config.remapping) {
-        auto fromSc = KeyNameMapper::nameToScancode(from);
-        auto toSc = KeyNameMapper::nameToScancode(to);
-        if (!fromSc || !toSc) {
-            continue;
-        }
+    for (const auto& remap : config.remaps) {
         Behavior b;
-        b.kind = isModifierKey(*toSc) ? Behavior::Kind::ModifierRemap : Behavior::Kind::Remap;
-        b.id = (b.kind == Behavior::Kind::ModifierRemap ? "modRemap:" : "remap:") + from;
-        b.physicalKeyName = from;
-        b.physicalScancode = *fromSc;
-        b.expectedOutputName = to;
-        b.expectedOutputScancode = *toSc;
+        b.kind = isModifierKey(remap.toScancode) ? Behavior::Kind::ModifierRemap
+                                                 : Behavior::Kind::Remap;
+        b.id = (b.kind == Behavior::Kind::ModifierRemap ? "modRemap:" : "remap:") + remap.from;
+        b.physicalKeyName = remap.from;
+        b.physicalScancode = remap.fromScancode;
+        b.expectedOutputName = remap.to;
+        b.expectedOutputScancode = remap.toScancode;
         b.configName = configName;
         out.push_back(std::move(b));
     }
 
     // 2) NoModCombos — combo fires only when no modifiers held; may inject shift.
     for (const auto& combo : config.noModCombos) {
-        auto fromSc = KeyNameMapper::nameToScancode(combo.key);
-        auto toSc = KeyNameMapper::nameToScancode(combo.output);
-        if (!fromSc || !toSc) {
-            continue;
-        }
         Behavior b;
         b.kind = Behavior::Kind::NoModCombo;
         b.id = "noModCombo:" + combo.key;
         b.physicalKeyName = combo.key;
-        b.physicalScancode = *fromSc;
+        b.physicalScancode = combo.keyScancode;
         b.expectedOutputName = combo.output;
-        b.expectedOutputScancode = *toSc;
+        b.expectedOutputScancode = combo.outputScancode;
         b.expectedInjectShift = combo.shift;
         b.configName = configName;
         out.push_back(std::move(b));
@@ -105,50 +76,27 @@ inline std::vector<Behavior> enumerateBehaviors(const JsonConfig& config,
     // 3) Layer mappings + shiftMappings — one Behavior per (trigger, mapping) pair.
     for (const auto& layer : config.layers) {
         for (const auto& trigger : layer.triggers) {
-            uint32_t triggerBit = resolveTriggerBit(trigger, config);
-            if (triggerBit == 0) {
-                continue;
-            }
-
-            for (const auto& [from, to] : layer.mappings) {
-                auto fromSc = KeyNameMapper::nameToScancode(from);
-                auto toSc = KeyNameMapper::nameToScancode(to);
-                if (!fromSc || !toSc) {
-                    continue;
-                }
+            const auto addLayerBehavior = [&](const ResolvedLayerMapping& mapping,
+                                              Behavior::Kind kind, const char* prefix) {
                 Behavior b;
-                b.kind = Behavior::Kind::LayerMapping;
-                b.id = "layer:" + layer.name + ":" + trigger + ":" + from;
-                b.physicalKeyName = from;
-                b.physicalScancode = *fromSc;
-                b.expectedOutputName = to;
-                b.expectedOutputScancode = *toSc;
-                b.triggerModifier = trigger;
-                b.triggerModifierBit = triggerBit;
+                b.kind = kind;
+                b.id = std::string(prefix) + layer.name + ":" + trigger.name + ":" + mapping.key;
+                b.physicalKeyName = mapping.key;
+                b.physicalScancode = mapping.keyScancode;
+                b.expectedOutputName = mapping.output;
+                b.expectedOutputScancode = mapping.outputScancode;
+                b.expectedInjectShift = mapping.shift;
+                b.triggerModifier = trigger.name;
+                b.triggerModifierBit = trigger.bit;
                 b.layerName = layer.name;
                 b.configName = configName;
                 out.push_back(std::move(b));
+            };
+            for (const auto& mapping : layer.mappings) {
+                addLayerBehavior(mapping, Behavior::Kind::LayerMapping, "layer:");
             }
-
-            for (const auto& shiftMap : layer.shiftMappings) {
-                auto fromSc = KeyNameMapper::nameToScancode(shiftMap.key);
-                auto toSc = KeyNameMapper::nameToScancode(shiftMap.output);
-                if (!fromSc || !toSc) {
-                    continue;
-                }
-                Behavior b;
-                b.kind = Behavior::Kind::LayerShiftMapping;
-                b.id = "shift:" + layer.name + ":" + trigger + ":" + shiftMap.key;
-                b.physicalKeyName = shiftMap.key;
-                b.physicalScancode = *fromSc;
-                b.expectedOutputName = shiftMap.output;
-                b.expectedOutputScancode = *toSc;
-                b.expectedInjectShift = shiftMap.shift;
-                b.triggerModifier = trigger;
-                b.triggerModifierBit = triggerBit;
-                b.layerName = layer.name;
-                b.configName = configName;
-                out.push_back(std::move(b));
+            for (const auto& mapping : layer.shiftMappings) {
+                addLayerBehavior(mapping, Behavior::Kind::LayerShiftMapping, "shift:");
             }
         }
     }
@@ -156,27 +104,29 @@ inline std::vector<Behavior> enumerateBehaviors(const JsonConfig& config,
     // 4) Custom modifiers — these are inputs the user presses; their "output"
     // is the modifier bit they activate, not a scancode. expectedOutputScancode
     // is left at 0; tests for this kind assert on ModifierTracker state.
-    for (size_t i = 0; i < config.customModifiers.size(); ++i) {
-        const auto& cm = config.customModifiers[i];
-        auto fromSc = KeyNameMapper::nameToScancode(cm.key);
-        if (!fromSc) {
-            continue;
-        }
+    for (const auto& cm : config.customModifiers) {
         Behavior b;
         b.kind = Behavior::Kind::CustomModifier;
-        b.id = "customMod:" + cm.modifierName;
+        b.id = "customMod:" + cm.name;
         b.physicalKeyName = cm.key;
-        b.physicalScancode = *fromSc;
-        b.expectedOutputName = cm.modifierName;
+        b.physicalScancode = cm.keyScancode;
+        b.expectedOutputName = cm.name;
         b.expectedOutputScancode = 0;
-        b.triggerModifier = cm.modifierName;
-        b.triggerModifierBit = static_cast<uint32_t>(getCustomModifierBit(static_cast<int>(i + 1)));
+        b.triggerModifier = cm.name;
+        b.triggerModifierBit = static_cast<uint32_t>(cm.bit);
         b.blockOutput = cm.blockOutput;
         b.configName = configName;
         out.push_back(std::move(b));
     }
 
     return out;
+}
+
+// Convenience for callers holding a JsonConfig. Validate first: entries that
+// fail to resolve are skipped, not reported.
+inline std::vector<Behavior> enumerateBehaviors(const JsonConfig& config,
+                                                const std::string& configName = "") {
+    return enumerateBehaviors(resolveConfig(config).config, configName);
 }
 
 // Returns a human-readable name for a Behavior::Kind. Useful in failure messages.

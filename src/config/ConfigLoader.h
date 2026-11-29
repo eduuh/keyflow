@@ -1,13 +1,11 @@
 #pragma once
 
-#include "../pipeline/Modifiers.h"
 #include "JsonConfig.h"
-#include "KeyNameMapper.h"
+#include "ResolvedConfig.h"
 
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
-#include <unordered_set>
 
 // For JSON parsing, we'll use nlohmann/json (single header library)
 // Download from: https://github.com/nlohmann/json/releases
@@ -17,16 +15,6 @@
 namespace keyflow {
 
 using json = nlohmann::json;
-
-/**
- * @brief Validation result
- */
-struct ValidationResult {
-    bool valid = true;
-    std::vector<std::pair<std::string, std::string>> errors; // field, message
-
-    operator bool() const { return valid; }
-};
 
 /**
  * @brief Which entry of "platformOverrides" a config load applies
@@ -121,135 +109,7 @@ class ConfigLoader {
      * @return ValidationResult with clear error messages
      */
     [[nodiscard]] static ValidationResult validate(const JsonConfig& config) {
-        ValidationResult result;
-        result.valid = true;
-
-        // Validate remappings (keys are unique; parseRemapping drops "_" comment keys)
-        for (const auto& [from, to] : config.remapping) {
-            // Validate key names
-            if (!KeyNameMapper::nameToScancode(from)) {
-                result.errors.emplace_back("remapping." + from, "Unknown key name: '" + from + "'");
-                result.valid = false;
-            }
-            if (!KeyNameMapper::nameToScancode(to)) {
-                result.errors.emplace_back("remapping." + from, "Unknown target key: '" + to + "'");
-                result.valid = false;
-            }
-        }
-
-        // Validate noModCombos
-        for (size_t i = 0; i < config.noModCombos.size(); ++i) {
-            const auto& combo = config.noModCombos[i];
-            std::string context = "noModCombos[" + std::to_string(i) + "]";
-
-            if (!KeyNameMapper::nameToScancode(combo.key)) {
-                result.errors.emplace_back(context + ".key",
-                                           "Unknown key name: '" + combo.key + "'");
-                result.valid = false;
-            }
-            if (!KeyNameMapper::nameToScancode(combo.output)) {
-                result.errors.emplace_back(context + ".output",
-                                           "Unknown key name: '" + combo.output + "'");
-                result.valid = false;
-            }
-        }
-
-        // Validate customModifiers
-        std::unordered_set<std::string> seenModifierNames;
-        for (size_t i = 0; i < config.customModifiers.size(); ++i) {
-            const auto& customMod = config.customModifiers[i];
-            std::string context = "customModifiers[" + std::to_string(i) + "]";
-
-            if (!KeyNameMapper::nameToScancode(customMod.key)) {
-                result.errors.emplace_back(context + ".key",
-                                           "Unknown key name: '" + customMod.key + "'");
-                result.valid = false;
-            }
-
-            if (customMod.modifierName.empty()) {
-                result.errors.emplace_back(context + ".modifierName",
-                                           "Modifier name cannot be empty");
-                result.valid = false;
-            }
-
-            // Check for duplicate modifier names
-            if (seenModifierNames.count(customMod.modifierName)) {
-                result.errors.emplace_back(context + ".modifierName", "Duplicate modifier name: '" +
-                                                                          customMod.modifierName +
-                                                                          "'");
-                result.valid = false;
-            }
-            seenModifierNames.insert(customMod.modifierName);
-
-            // Limit to 23 custom modifiers (bits 9-31)
-            if (i >= static_cast<size_t>(MAX_CUSTOM_MODIFIERS)) {
-                result.errors.emplace_back(context,
-                                           "Maximum 23 custom modifiers allowed (limit reached)");
-                result.valid = false;
-            }
-        }
-
-        // Validate layers
-        for (size_t i = 0; i < config.layers.size(); ++i) {
-            const auto& layer = config.layers[i];
-            std::string layerContext = "layers[" + std::to_string(i) + "]";
-
-            // Validate layer has a name
-            if (layer.name.empty()) {
-                result.errors.emplace_back(layerContext + ".name", "Layer name cannot be empty");
-                result.valid = false;
-            }
-
-            // Validate layer has triggers
-            if (layer.triggers.empty()) {
-                result.errors.emplace_back(layerContext + ".triggers",
-                                           "Layer must have at least one trigger");
-                result.valid = false;
-            }
-
-            // Use the same modifier namespace as ConfigBuilder.
-            for (const auto& trigger : layer.triggers) {
-                if (modifierNameToBit(trigger) == ModifierBit::None &&
-                    seenModifierNames.count(trigger) == 0) {
-                    result.errors.emplace_back(layerContext + ".trigger",
-                                               "Unknown trigger modifier: '" + trigger + "'");
-                    result.valid = false;
-                }
-            }
-
-            // Validate mappings
-            for (const auto& [from, to] : layer.mappings) {
-                if (!KeyNameMapper::nameToScancode(from)) {
-                    result.errors.emplace_back(layerContext + ".mappings." + from,
-                                               "Unknown key name: '" + from + "'");
-                    result.valid = false;
-                }
-                if (!KeyNameMapper::nameToScancode(to)) {
-                    result.errors.emplace_back(layerContext + ".mappings." + from,
-                                               "Unknown target key: '" + to + "'");
-                    result.valid = false;
-                }
-            }
-
-            // Validate shift mappings
-            for (size_t j = 0; j < layer.shiftMappings.size(); ++j) {
-                const auto& shiftMapping = layer.shiftMappings[j];
-                std::string context = layerContext + ".shiftMappings[" + std::to_string(j) + "]";
-
-                if (!KeyNameMapper::nameToScancode(shiftMapping.key)) {
-                    result.errors.emplace_back(context + ".key",
-                                               "Unknown key name: '" + shiftMapping.key + "'");
-                    result.valid = false;
-                }
-                if (!KeyNameMapper::nameToScancode(shiftMapping.output)) {
-                    result.errors.emplace_back(context + ".output",
-                                               "Unknown key name: '" + shiftMapping.output + "'");
-                    result.valid = false;
-                }
-            }
-        }
-
-        return result;
+        return resolveConfig(config).validation;
     }
 
   private:

@@ -4,7 +4,6 @@
 #include "../pipeline/IProcessor.h"
 #include "../pipeline/Modifiers.h"
 
-#include <string>
 #include <unordered_map>
 
 namespace keyflow {
@@ -90,25 +89,10 @@ class ModifierTracker : public IProcessor {
     /**
      * @brief Register a custom modifier key
      * @param scancode Physical scancode that acts as modifier
-     * @param modifierName Modifier name (e.g., "SPACE_MOD")
      * @param modifierBit The custom modifier bit to use
      */
-    void registerCustomModifier(uint16_t scancode, const std::string& modifierName,
-                                ModifierBit modifierBit) {
+    void registerCustomModifier(uint16_t scancode, ModifierBit modifierBit) {
         customModifiers_[scancode] = modifierBit;
-        customModifierNames_[modifierName] = modifierBit;
-    }
-
-    /**
-     * @brief Resolve custom modifier name to bit
-     * @return ModifierBit or ModifierBit::None if not found
-     */
-    [[nodiscard]] ModifierBit resolveCustomModifier(const std::string& modifierName) const {
-        auto it = customModifierNames_.find(modifierName);
-        if (it != customModifierNames_.end()) {
-            return it->second;
-        }
-        return ModifierBit::None;
     }
 
     /**
@@ -153,7 +137,6 @@ class ModifierTracker : public IProcessor {
     std::unordered_map<uint16_t, unsigned> standardOwners_;
     uint32_t activeModifiers_ = 0;                              // Bitmask of active modifiers
     std::unordered_map<uint16_t, ModifierBit> customModifiers_; // scancode → custom modifier bit
-    std::unordered_map<std::string, ModifierBit> customModifierNames_; // name → custom modifier bit
     bool injectedShift_ = false;                                       // Track if we injected Shift
 };
 
