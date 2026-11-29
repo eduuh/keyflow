@@ -48,9 +48,13 @@ std::vector<std::string> readLines(const std::string& path) {
 
 bool updatingGolden() {
 #ifdef _MSC_VER
-#    pragma warning(suppress : 4996) // getenv: read-only use in a test
+#    pragma warning(push)
+#    pragma warning(disable : 4996) // getenv: read-only use in a test
 #endif
     const char* update = std::getenv("KEYFLOW_UPDATE_GOLDEN");
+#ifdef _MSC_VER
+#    pragma warning(pop)
+#endif
     return update != nullptr && std::string(update) == "1";
 }
 
