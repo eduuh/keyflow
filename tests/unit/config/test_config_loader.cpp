@@ -182,8 +182,7 @@ TEST(ConfigLoaderTest, LayerMetadataIsNotAKeyMapping) {
   EXPECT_EQ(config.layers.front().mappings.size(), 1u);
   EXPECT_EQ(config.layers.front().mappings.at("H"), "Left");
   EXPECT_TRUE(ConfigLoader::validate(config).valid);
-  Pipeline pipeline;
-  EXPECT_TRUE(ConfigBuilder::buildPipeline(config, pipeline));
+  EXPECT_TRUE(ConfigBuilder::build(config).has_value());
 }
 
 TEST(ConfigLoaderValidationTest, DeclaredCustomLayerTriggerPasses) {
@@ -202,8 +201,7 @@ TEST(ConfigLoaderValidationTest, DeclaredCustomLayerTriggerPasses) {
 
   const auto result = ConfigLoader::validate(config);
   EXPECT_TRUE(result.valid) << testing::PrintToString(result.errors);
-  Pipeline pipeline;
-  EXPECT_TRUE(ConfigBuilder::buildPipeline(config, pipeline));
+  EXPECT_TRUE(ConfigBuilder::build(config).has_value());
 }
 
 TEST(ConfigLoaderValidationTest, StandardModifierAliasesMatchBuilder) {
@@ -218,8 +216,7 @@ TEST(ConfigLoaderValidationTest, StandardModifierAliasesMatchBuilder) {
 
   const auto result = ConfigLoader::validate(config);
   EXPECT_TRUE(result.valid) << testing::PrintToString(result.errors);
-  Pipeline pipeline;
-  EXPECT_TRUE(ConfigBuilder::buildPipeline(config, pipeline));
+  EXPECT_TRUE(ConfigBuilder::build(config).has_value());
 }
 
 TEST(ConfigLoaderValidationTest, UndeclaredLayerTriggerFails) {
@@ -260,9 +257,7 @@ TEST(ConfigBuilderTest, RejectsConfigThatFailsValidation) {
     "version": "1.0",
     "layers": [{ "name": "", "trigger": "LALT", "mappings": { "H": "Left" } }]
   })");
-  Pipeline pipeline;
-  EXPECT_FALSE(ConfigBuilder::buildPipeline(config, pipeline));
-  EXPECT_EQ(pipeline.processorCount(), 0u);
+  EXPECT_FALSE(ConfigBuilder::build(config).has_value());
 }
 
 // A custom modifier may reuse a standard name; the standard meaning wins for
@@ -287,8 +282,7 @@ TEST_P(ShippedConfigTest, ValidatesAndBuildsUnchanged) {
 
   const auto result = ConfigLoader::validate(config);
   EXPECT_TRUE(result.valid) << testing::PrintToString(result.errors);
-  Pipeline pipeline;
-  EXPECT_TRUE(ConfigBuilder::buildPipeline(config, pipeline));
+  EXPECT_TRUE(ConfigBuilder::build(config).has_value());
 }
 
 INSTANTIATE_TEST_SUITE_P(WindowsConfigurations, ShippedConfigTest,

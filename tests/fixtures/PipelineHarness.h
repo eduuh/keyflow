@@ -47,12 +47,12 @@ public:
   static PipelineHarness fromConfig(JsonConfig config) {
     PipelineHarness harness;
     harness.config_ = std::move(config);
-    ModifierTracker *tracker = nullptr;
-    if (!ConfigBuilder::buildPipeline(harness.config_, harness.pipeline_,
-                                      &tracker)) {
-      throw std::runtime_error("ConfigBuilder::buildPipeline failed");
+    auto built = ConfigBuilder::build(harness.config_);
+    if (!built) {
+      throw std::runtime_error("ConfigBuilder::build failed: config is invalid");
     }
-    harness.modTracker_ = tracker;
+    harness.pipeline_ = std::move(built->pipeline);
+    harness.modTracker_ = built->modifierTracker;
     return harness;
   }
 

@@ -567,10 +567,9 @@ TEST(GoldenPipeline, LoadAndValidateOutcomes) {
             std::sort(errors.begin(), errors.end()); // map iteration order is not portable
             if (result.valid) {
                 // Production only builds validated configs, so only record those.
-                Pipeline pipeline;
-                const bool built = ConfigBuilder::buildPipeline(config, pipeline);
+                const auto built = ConfigBuilder::build(config);
                 line += std::string("valid built=") + (built ? "1" : "0") + " processors=" +
-                        std::to_string(pipeline.processorCount()) + " ";
+                        std::to_string(built ? built->pipeline.processorCount() : 0) + " ";
             } else {
                 line += "invalid ";
             }

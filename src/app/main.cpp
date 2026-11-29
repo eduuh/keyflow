@@ -1,6 +1,6 @@
 #include "DebugLog.h"
 #include "app/Application.h"
-#include "config/BehaviorEnumerator.h"
+#include "app/StartupChecks.h"
 #include "config/ConfigBuilder.h"
 #include "config/ConfigLoader.h"
 #include "hardware/Scancodes.h"
@@ -110,17 +110,16 @@ void printLoadFailure(IPlatformInit& platform, const std::string& configPath,
     }
 }
 
-std::optional<JsonConfig> loadAndValidateConfig(IPlatformInit& platform,
-                                                const std::string& configPath) {
+std::optional<ResolvedConfig> loadAndValidateConfig(IPlatformInit& platform,
+                                                    const std::string& configPath) {
     try {
         DEBUG_LOG("[Config] Loading: " << configPath << "\n\n");
-        JsonConfig config = ConfigLoader::loadFromFile(configPath);
-        auto validation = ConfigLoader::validate(config);
-        if (!validation) {
-            printValidationErrors(platform, validation);
+        auto resolved = resolveConfig(ConfigLoader::loadFromFile(configPath));
+        if (!resolved.validation) {
+            printValidationErrors(platform, resolved.validation);
             return std::nullopt;
         }
-        return config;
+        return std::move(resolved.config);
     } catch (const std::exception& e) {
         printLoadFailure(platform, configPath, e);
         return std::nullopt;
@@ -227,38 +226,23 @@ int main(int argc, char* argv[]) {
     // Declare the lock first so it remains held through application cleanup.
     auto instanceLock = PlatformFactory::createSingleInstanceLock();
     Application app(PlatformFactory::createHardwareIO(), PlatformFactory::createSystemTray());
-    if (!ConfigBuilder::buildPipeline(*config, app.pipeline())) {
-        std::cerr << "[Main] Failed to build pipeline from config\n";
-        return 1;
-    }
+    app.pipeline() = ConfigBuilder::build(*config).pipeline;
     if (args.validate) {
         std::cout << "[Config] Valid: " << args.configPath << "\n";
         return 0;
     }
-    for (const auto& behavior : enumerateBehaviors(*config)) {
-        if (behavior.kind != Behavior::Kind::CustomModifier &&
-            behavior.expectedOutputScancode != SC_NOP &&
-            !app.hardware().supportsKey(behavior.expectedOutputScancode)) {
-            std::cerr << "[Config] Unsupported output: " << behavior.expectedOutputName << "\n";
-            return 1;
-        }
-        if (behavior.expectedInjectShift && !app.hardware().supportsKey(SC_LSHIFT)) {
-            std::cerr << "[Config] Backend cannot inject Shift\n";
-            return 1;
-        }
+    if (auto error = checkBackendSupport(*config, app.hardware())) {
+        std::cerr << *error << "\n";
+        return 1;
     }
     if (!app.hardware().configureDevices(args.devices)) {
         std::cerr << "[Main] Invalid keyboard selection: " << app.hardware().lastError() << "\n";
         return 1;
     }
 #ifdef __linux__
-    for (const auto& layer : config->layers) {
-        for (const auto& mapping : layer.shiftMappings) {
-            if (!mapping.shift) {
-                std::cerr << "[Config] Linux cannot activate shiftMappings with shift=false\n";
-                return 1;
-            }
-        }
+    if (auto error = checkLinuxShiftMappings(*config)) {
+        std::cerr << *error << "\n";
+        return 1;
     }
 #endif
     gApp = &app;
