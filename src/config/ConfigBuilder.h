@@ -8,266 +8,130 @@
 #include "../processors/ModifierTracker.h"
 #include "../processors/Rewire.h"
 #include "JsonConfig.h"
-#include "KeyNameMapper.h"
+#include "ResolvedConfig.h"
 
-#include <iostream>
 #include <memory>
 
 namespace keyflow {
 
 /**
- * @brief Builds Pipeline from JsonConfig
+ * @brief Builds Pipeline from a resolved config
+ *
+ * Processor order matters: Rewire, ModifierTracker, ComboAdvanced,
+ * LayerTriggerBlocker, CapsLockBlocker. Within ComboAdvanced the first
+ * matching combo wins, so combos are added in config order: noModCombos,
+ * then per layer its mappings, then its shiftMappings.
  */
 class ConfigBuilder {
   public:
     /**
      * @brief Build pipeline from JSON configuration
-     * @param config JsonConfig structure
-     * @param pipeline Pipeline to populate
-     * @param modTrackerOut Optional pointer to receive ModifierTracker pointer
-     * @return true if successful, false otherwise
+     * @return false if the config does not validate (nothing useful is built)
      */
     [[nodiscard]] static bool buildPipeline(const JsonConfig& config, Pipeline& pipeline,
                                             ModifierTracker** modTrackerOut = nullptr) {
-        // Step 1: Add Rewire processor if we have remappings
-        if (!config.remapping.empty()) {
-            if (!addRewireProcessor(config, pipeline)) {
-                return false;
+        const auto resolved = resolveConfig(config);
+        if (!resolved.validation) {
+            return false;
+        }
+        buildPipeline(resolved.config, pipeline, modTrackerOut);
+        return true;
+    }
+
+    /**
+     * @brief Build pipeline from a validated, resolved configuration
+     * @param modTrackerOut Optional pointer to receive the ModifierTracker (or nullptr)
+     */
+    static void buildPipeline(const ResolvedConfig& config, Pipeline& pipeline,
+                              ModifierTracker** modTrackerOut = nullptr) {
+        // Step 1: Rewire if we have remappings
+        if (!config.remaps.empty()) {
+            auto rewire = std::make_unique<Rewire>();
+            for (const auto& remap : config.remaps) {
+                rewire->setMapping(remap.fromScancode, remap.toScancode);
             }
+            pipeline.addProcessor(std::move(rewire));
         }
 
-        // Step 2: Add ModifierTracker (needed for layers)
-        ModifierTracker* modTrackerPtr = nullptr;
+        // Step 2: ModifierTracker (needed for layers, combos and custom modifiers)
+        ModifierTracker* modTracker = nullptr;
         if (!config.layers.empty() || !config.noModCombos.empty() ||
             !config.customModifiers.empty()) {
-            auto modTracker = std::make_unique<ModifierTracker>();
-            modTrackerPtr = modTracker.get(); // Keep pointer for custom modifier registration
-            pipeline.addProcessor(std::move(modTracker));
+            auto tracker = std::make_unique<ModifierTracker>();
+            modTracker = tracker.get();
+            for (const auto& customMod : config.customModifiers) {
+                tracker->registerCustomModifier(customMod.keyScancode, customMod.bit);
+            }
+            pipeline.addProcessor(std::move(tracker));
         }
-
-        // Store ModifierTracker pointer if requested
         if (modTrackerOut) {
-            *modTrackerOut = modTrackerPtr;
+            *modTrackerOut = modTracker;
         }
 
-        // Step 2.5: Register custom modifiers
-        if (!config.customModifiers.empty() && modTrackerPtr) {
-            if (!registerCustomModifiers(config, modTrackerPtr)) {
-                return false;
-            }
-        }
-
-        // Step 3: Add ComboAdvanced processor if we have combos or layers
+        // Step 3: ComboAdvanced if we have combos or layers
         if (!config.noModCombos.empty() || !config.layers.empty()) {
-            if (!addComboProcessor(config, pipeline, modTrackerPtr)) {
-                return false;
-            }
+            pipeline.addProcessor(buildCombos(config));
         }
 
-        // Step 4: Add LayerTriggerBlocker if we have layers or custom modifiers
+        // Step 4: LayerTriggerBlocker if we have layers or custom modifiers
         if (!config.layers.empty() || !config.customModifiers.empty()) {
-            addLayerTriggerBlocker(config, pipeline);
+            pipeline.addProcessor(buildTriggerBlocker(config));
         }
 
-        // Step 4.5: Add CapsLockBlocker if disableCapsLock is enabled
+        // Step 5: CapsLockBlocker if disableCapsLock is enabled
         if (config.disableCapsLock) {
             pipeline.addProcessor(std::make_unique<CapsLockBlocker>());
         }
-
-        return true;
     }
 
   private:
-    /**
-     * @brief Register custom modifiers with ModifierTracker
-     */
-    static bool registerCustomModifiers(const JsonConfig& config, ModifierTracker* modTracker) {
-        for (size_t i = 0; i < config.customModifiers.size(); ++i) {
-            const auto& customMod = config.customModifiers[i];
-
-            auto keyScancode = KeyNameMapper::nameToScancode(customMod.key);
-            if (!keyScancode) {
-                std::cerr << "[Config] ERROR: Unknown key name '" << customMod.key << "'\n";
-                return false;
-            }
-
-            // Assign custom modifier bit (1-based index, up to 23 custom modifiers)
-            ModifierBit modBit = getCustomModifierBit(static_cast<int>(i + 1));
-            if (modBit == ModifierBit::None) {
-                std::cerr << "[Config] ERROR: Too many custom modifiers (max 23)\n";
-                return false;
-            }
-
-            modTracker->registerCustomModifier(*keyScancode, customMod.modifierName, modBit);
-        }
-        return true;
-    }
-
-    /**
-     * @brief Add Rewire processor with remappings
-     */
-    static bool addRewireProcessor(const JsonConfig& config, Pipeline& pipeline) {
-        auto rewire = std::make_unique<Rewire>();
-
-        for (const auto& [keyName, targetName] : config.remapping) {
-            auto keyScancode = KeyNameMapper::nameToScancode(keyName);
-            auto targetScancode = KeyNameMapper::nameToScancode(targetName);
-
-            if (!keyScancode) {
-                std::cerr << "[Config] ERROR: Unknown key name '" << keyName << "'\n";
-                return false;
-            }
-
-            if (!targetScancode) {
-                std::cerr << "[Config] ERROR: Unknown target name '" << targetName << "'\n";
-                return false;
-            }
-
-            rewire->setMapping(*keyScancode, *targetScancode);
-        }
-
-        pipeline.addProcessor(std::move(rewire));
-        return true;
-    }
-
-    // Resolve a trigger name (e.g. "LALT", "SPACE_MOD") to its modifier bit.
-    // Checks standard modifiers first, then custom modifiers via the tracker.
-    // Returns 0 if unknown — caller should treat that as a config error.
-    static uint32_t resolveTriggerBit(const std::string& trigger,
-                                      const ModifierTracker* modTracker) noexcept {
-        uint32_t modBit = static_cast<uint32_t>(modifierNameToBit(trigger));
-        if (modBit != 0) {
-            return modBit;
-        }
-        if (modTracker != nullptr) {
-            return static_cast<uint32_t>(modTracker->resolveCustomModifier(trigger));
-        }
-        return 0;
-    }
-
-    static bool appendNoModCombos(ComboAdvanced& combo, const JsonConfig& config) {
-        for (const auto& noModCombo : config.noModCombos) {
-            auto keyScancode = KeyNameMapper::nameToScancode(noModCombo.key);
-            auto outputScancode = KeyNameMapper::nameToScancode(noModCombo.output);
-            if (!keyScancode) {
-                std::cerr << "[Config] ERROR: Unknown key '" << noModCombo.key << "'\n";
-                return false;
-            }
-            if (!outputScancode) {
-                std::cerr << "[Config] ERROR: Unknown output '" << noModCombo.output << "'\n";
-                return false;
-            }
-            combo.addNoModCombo(*keyScancode, *outputScancode, noModCombo.shift);
-        }
-        return true;
-    }
-
-    static bool appendLayerMappings(ComboAdvanced& combo, const Layer& layer,
-                                    const ModifierTracker* modTracker) {
-        for (const auto& [keyName, targetName] : layer.mappings) {
-            auto keyScancode = KeyNameMapper::nameToScancode(keyName);
-            auto targetScancode = KeyNameMapper::nameToScancode(targetName);
-            if (!keyScancode) {
-                std::cerr << "[Config] ERROR: Unknown key '" << keyName << "'\n";
-                return false;
-            }
-            if (!targetScancode) {
-                std::cerr << "[Config] ERROR: Unknown target '" << targetName << "'\n";
-                return false;
-            }
-            for (const auto& trigger : layer.triggers) {
-                uint32_t modBit = resolveTriggerBit(trigger, modTracker);
-                if (modBit == 0) {
-                    std::cerr << "[Config] ERROR: Unknown trigger modifier '" << trigger << "'\n";
-                    return false;
-                }
-                combo.addCombo(modBit, *keyScancode, *targetScancode);
-            }
-        }
-        return true;
-    }
-
-    static bool appendLayerShiftMappings(ComboAdvanced& combo, const Layer& layer,
-                                         const ModifierTracker* modTracker) {
-        for (const auto& shiftMapping : layer.shiftMappings) {
-            auto keyScancode = KeyNameMapper::nameToScancode(shiftMapping.key);
-            auto outputScancode = KeyNameMapper::nameToScancode(shiftMapping.output);
-            if (!keyScancode) {
-                std::cerr << "[Config] ERROR: Unknown key '" << shiftMapping.key << "'\n";
-                return false;
-            }
-            if (!outputScancode) {
-                std::cerr << "[Config] ERROR: Unknown output '" << shiftMapping.output << "'\n";
-                return false;
-            }
-            for (const auto& trigger : layer.triggers) {
-                uint32_t modBit = resolveTriggerBit(trigger, modTracker);
-                if (modBit == 0) {
-                    std::cerr << "[Config] ERROR: Unknown trigger modifier '" << trigger << "'\n";
-                    return false;
-                }
-                // shiftMappings inject Shift with output but don't require Shift input.
-                // Enables Layer+Key → Shift+Output (e.g., RALT+T → ^).
-                VERBOSE_LOG("[ConfigBuilder] Registering shift combo: modBit=0x"
-                            << std::hex << modBit << " triggerKey=0x" << *keyScancode
-                            << " outputKey=0x" << *outputScancode << std::dec
-                            << " (trigger=" << trigger << " key=" << shiftMapping.key
-                            << " output=" << shiftMapping.output << ")\n");
-                combo.addComboWithShift(modBit, *keyScancode, *outputScancode);
-            }
-        }
-        return true;
-    }
-
-    // Orchestrates the ComboAdvanced setup: noModCombos first, then each
-    // layer's regular mappings, then each layer's shift mappings. Returns
-    // false on the first config error so the caller can report it cleanly.
-    static bool addComboProcessor(const JsonConfig& config, Pipeline& pipeline,
-                                  ModifierTracker* modTracker) {
+    static std::unique_ptr<ComboAdvanced> buildCombos(const ResolvedConfig& config) {
         auto combo = std::make_unique<ComboAdvanced>();
-
-        if (!appendNoModCombos(*combo, config)) {
-            return false;
+        for (const auto& noModCombo : config.noModCombos) {
+            combo->addNoModCombo(noModCombo.keyScancode, noModCombo.outputScancode,
+                                 noModCombo.shift);
         }
-
         for (const auto& layer : config.layers) {
-            if (!appendLayerMappings(*combo, layer, modTracker)) {
-                return false;
+            for (const auto& mapping : layer.mappings) {
+                for (const auto& trigger : layer.triggers) {
+                    combo->addCombo(trigger.bit, mapping.keyScancode, mapping.outputScancode);
+                }
             }
-            if (!appendLayerShiftMappings(*combo, layer, modTracker)) {
-                return false;
+            for (const auto& mapping : layer.shiftMappings) {
+                for (const auto& trigger : layer.triggers) {
+                    // shiftMappings inject Shift with output but don't require Shift input.
+                    // Enables Layer+Key → Shift+Output (e.g., RALT+T → ^). The builder
+                    // injects Shift whatever mapping.shift says; see task t93.
+                    VERBOSE_LOG("[ConfigBuilder] Registering shift combo: modBit=0x"
+                                << std::hex << trigger.bit << " triggerKey=0x"
+                                << mapping.keyScancode << " outputKey=0x"
+                                << mapping.outputScancode << std::dec
+                                << " (trigger=" << trigger.name << " key=" << mapping.key
+                                << " output=" << mapping.output << ")\n");
+                    combo->addComboWithShift(trigger.bit, mapping.keyScancode,
+                                             mapping.outputScancode);
+                }
             }
         }
-
-        pipeline.addProcessor(std::move(combo));
-        return true;
+        return combo;
     }
 
-    /**
-     * @brief Add LayerTriggerBlocker to consume layer trigger keys and custom modifiers
-     */
-    static void addLayerTriggerBlocker(const JsonConfig& config, Pipeline& pipeline) {
+    // Consume layer trigger keys and blocking custom modifiers so they never
+    // reach the OS. Standard triggers match the post-Rewire key; custom
+    // modifiers match the physical key.
+    static std::unique_ptr<LayerTriggerBlocker> buildTriggerBlocker(const ResolvedConfig& config) {
         auto blocker = std::make_unique<LayerTriggerBlocker>();
-
-        // Block ALL layer triggers so they don't reach the OS. The blocker
-        // stores them in a set, so repeated triggers across layers are harmless.
         for (const auto& layer : config.layers) {
             for (const auto& trigger : layer.triggers) {
-                blocker->addTrigger(trigger);
+                blocker->addTrigger(trigger.name);
             }
         }
-
-        // Add custom modifiers with blockOutput=true
         for (const auto& customMod : config.customModifiers) {
             if (customMod.blockOutput) {
-                auto keyScancode = KeyNameMapper::nameToScancode(customMod.key);
-                if (keyScancode) {
-                    blocker->addPhysicalTrigger(*keyScancode);
-                }
+                blocker->addPhysicalTrigger(customMod.keyScancode);
             }
         }
-
-        pipeline.addProcessor(std::move(blocker));
+        return blocker;
     }
 };
 

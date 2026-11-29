@@ -254,6 +254,34 @@ TEST(ConfigLoaderValidationTest, NonModifierKeyCannotTriggerLayer) {
   EXPECT_EQ(result.errors.front().first, "layers[0].trigger");
 }
 
+// The builder only builds validated configs; production validates first.
+TEST(ConfigBuilderTest, RejectsConfigThatFailsValidation) {
+  const auto config = ConfigLoader::loadFromString(R"({
+    "version": "1.0",
+    "layers": [{ "name": "", "trigger": "LALT", "mappings": { "H": "Left" } }]
+  })");
+  Pipeline pipeline;
+  EXPECT_FALSE(ConfigBuilder::buildPipeline(config, pipeline));
+  EXPECT_EQ(pipeline.processorCount(), 0u);
+}
+
+// A custom modifier may reuse a standard name; the standard meaning wins for
+// layer triggers, everywhere the trigger is resolved.
+TEST(ResolveConfigTest, StandardTriggerNameWinsOverCustomModifier) {
+  const auto config = ConfigLoader::loadFromString(R"({
+    "version": "1.0",
+    "customModifiers": [{ "key": "Space", "modifierName": "LALT" }],
+    "layers": [{ "name": "nav", "trigger": "LALT", "mappings": { "H": "Left" } }]
+  })");
+  const auto resolved = resolveConfig(config);
+  ASSERT_TRUE(resolved.validation.valid);
+  ASSERT_EQ(resolved.config.layers.size(), 1u);
+  ASSERT_EQ(resolved.config.layers[0].triggers.size(), 1u);
+  EXPECT_EQ(resolved.config.layers[0].triggers[0].bit,
+            static_cast<uint32_t>(ModifierBit::LeftAlt));
+  EXPECT_EQ(resolved.config.customModifiers[0].bit, ModifierBit::Custom1);
+}
+
 TEST_P(ShippedConfigTest, ValidatesAndBuildsUnchanged) {
   const auto config = ConfigLoader::loadFromFile(GetParam());
 
