@@ -144,7 +144,7 @@ TEST(ConfigLoaderTest, LayerMetadataIsNotAKeyMapping) {
   EXPECT_EQ(config.layers.front().mappings.at("H"), "Left");
   EXPECT_TRUE(ConfigLoader::validate(config).valid);
   Pipeline pipeline;
-  EXPECT_TRUE(ConfigBuilder::buildPipeline(config, pipeline, false));
+  EXPECT_TRUE(ConfigBuilder::buildPipeline(config, pipeline));
 }
 
 TEST(ConfigLoaderValidationTest, DeclaredCustomLayerTriggerPasses) {
@@ -164,7 +164,7 @@ TEST(ConfigLoaderValidationTest, DeclaredCustomLayerTriggerPasses) {
   const auto result = ConfigLoader::validate(config);
   EXPECT_TRUE(result.valid) << testing::PrintToString(result.errors);
   Pipeline pipeline;
-  EXPECT_TRUE(ConfigBuilder::buildPipeline(config, pipeline, false));
+  EXPECT_TRUE(ConfigBuilder::buildPipeline(config, pipeline));
 }
 
 TEST(ConfigLoaderValidationTest, StandardModifierAliasesMatchBuilder) {
@@ -180,7 +180,7 @@ TEST(ConfigLoaderValidationTest, StandardModifierAliasesMatchBuilder) {
   const auto result = ConfigLoader::validate(config);
   EXPECT_TRUE(result.valid) << testing::PrintToString(result.errors);
   Pipeline pipeline;
-  EXPECT_TRUE(ConfigBuilder::buildPipeline(config, pipeline, false));
+  EXPECT_TRUE(ConfigBuilder::buildPipeline(config, pipeline));
 }
 
 TEST(ConfigLoaderValidationTest, UndeclaredLayerTriggerFails) {
@@ -221,7 +221,7 @@ TEST_P(ShippedConfigTest, ValidatesAndBuildsUnchanged) {
   const auto result = ConfigLoader::validate(config);
   EXPECT_TRUE(result.valid) << testing::PrintToString(result.errors);
   Pipeline pipeline;
-  EXPECT_TRUE(ConfigBuilder::buildPipeline(config, pipeline, false));
+  EXPECT_TRUE(ConfigBuilder::buildPipeline(config, pipeline));
 }
 
 INSTANTIATE_TEST_SUITE_P(WindowsConfigurations, ShippedConfigTest,

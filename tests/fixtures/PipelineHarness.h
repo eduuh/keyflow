@@ -48,8 +48,7 @@ public:
     PipelineHarness harness;
     harness.config_ = std::move(config);
     ModifierTracker *tracker = nullptr;
-    // verbose=false suppresses [Config] stdout chatter during tests.
-    if (!ConfigBuilder::buildPipeline(harness.config_, harness.pipeline_, false,
+    if (!ConfigBuilder::buildPipeline(harness.config_, harness.pipeline_,
                                       &tracker)) {
       throw std::runtime_error("ConfigBuilder::buildPipeline failed");
     }

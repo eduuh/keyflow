@@ -7,7 +7,7 @@ using namespace keyflow;
 // The 4 tests below encode the physical-vs-output trigger distinction that
 // fixed the customModifier-as-layer-trigger bug (era of commit d276816).
 // The blocker has two paths:
-//   - addTriggerByScancode / addPhysicalTrigger → matches ctx.scancode
+//   - addPhysicalTrigger                        → matches ctx.scancode
 //   - addTrigger (by name)                      → matches ctx.outputScancode
 // These behaviors are subtle and the integration test won't pinpoint the
 // processor if they regress.
@@ -16,7 +16,7 @@ using namespace keyflow;
 // based on the physical key pressed, regardless of remapping.
 TEST(LayerTriggerBlockerTest, PhysicalTriggerBlocksBeforeRemapping) {
   LayerTriggerBlocker blocker;
-  blocker.addTriggerByScancode(SC_RALT);
+  blocker.addPhysicalTrigger(SC_RALT);
 
   Context ctx;
   ctx.scancode = SC_RALT;
@@ -34,7 +34,7 @@ TEST(LayerTriggerBlockerTest, PhysicalTriggerBlocksBeforeRemapping) {
 // keep working.
 TEST(LayerTriggerBlockerTest, RemappedKeyNotBlockedByPhysicalTrigger) {
   LayerTriggerBlocker blocker;
-  blocker.addTriggerByScancode(SC_RALT);
+  blocker.addPhysicalTrigger(SC_RALT);
 
   Context ctx;
   ctx.scancode = SC_LWIN;
@@ -66,7 +66,7 @@ TEST(LayerTriggerBlockerTest, OutputTriggerBlocksAfterRemapping) {
 // Both kinds of triggers coexist in the same processor without interference.
 TEST(LayerTriggerBlockerTest, PhysicalAndOutputTriggersBothWork) {
   LayerTriggerBlocker blocker;
-  blocker.addTriggerByScancode(SC_RALT);
+  blocker.addPhysicalTrigger(SC_RALT);
   blocker.addTrigger("LALT");
 
   Context ctx;

@@ -29,7 +29,6 @@ void shutdownCallback() {
 
 struct CliArgs {
     std::string configPath = "config.json";
-    bool debug = false;
     bool verbose = false;
     bool validate = false;
     bool help = false;
@@ -41,7 +40,7 @@ CliArgs parseArgs(int argc, char* argv[]) {
     for (int i = 1; i < argc; i++) {
         std::string_view arg = argv[i];
         if (arg == "--debug" || arg == "-d") {
-            args.debug = true;
+            // Accepted for compatibility; it has no effect.
         } else if (arg == "--verbose" || arg == "-v") {
             args.verbose = true;
         } else if (arg == "--validate") {
@@ -180,8 +179,7 @@ bool runEventLoop(Application& app, IPlatformInit& platform) {
             break;
         }
         if (!event) {
-            // Idle tick — pump tray messages here; on the hot path (a key arrived)
-            // we skip this to keep keystroke processing as lean as possible.
+            // Idle tick: pump tray messages a second time before waiting again.
             if (!app.sysTray().processMessages()) {
                 app.requestShutdown();
                 break;
@@ -229,8 +227,7 @@ int main(int argc, char* argv[]) {
     // Declare the lock first so it remains held through application cleanup.
     auto instanceLock = PlatformFactory::createSingleInstanceLock();
     Application app(PlatformFactory::createHardwareIO(), PlatformFactory::createSystemTray());
-    ModifierTracker* modTracker = nullptr;
-    if (!ConfigBuilder::buildPipeline(*config, app.pipeline(), false, &modTracker)) {
+    if (!ConfigBuilder::buildPipeline(*config, app.pipeline())) {
         std::cerr << "[Main] Failed to build pipeline from config\n";
         return 1;
     }
@@ -264,7 +261,6 @@ int main(int argc, char* argv[]) {
         }
     }
 #endif
-    app.config().debugMode = args.debug;
     gApp = &app;
 
     platformInit->installSignalHandlers(shutdownCallback);
@@ -314,9 +310,6 @@ int main(int argc, char* argv[]) {
         std::cerr << "[Main] Keyboard activation stopped: " << app.hardware().lastError() << "\n";
         gApp = nullptr;
         return 1;
-    }
-    if (modTracker != nullptr) {
-        app.setModifierTracker(modTracker);
     }
 
     const bool SUCCEEDED = runEventLoop(app, *platformInit);

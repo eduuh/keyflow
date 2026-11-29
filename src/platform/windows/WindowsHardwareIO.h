@@ -33,8 +33,8 @@ class WindowsHardwareIO final : public IHardwareIO {
     bool initialized_ = false;
     bool failed_ = false;
     void* context_ = nullptr;
-    // Atomic because the console-ctrl handler thread reads it via
-    // sendKey() during shutdown while the main thread writes it in waitForKey().
+    // Device of the last received stroke; output falls back to it when an
+    // event carries no source. Only the main thread touches it.
     std::atomic<int> currentDevice_{0};
 };
 

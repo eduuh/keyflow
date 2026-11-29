@@ -15,25 +15,12 @@ namespace keyflow {
 struct ProcessingResult {
     Action action;             // What to do with keystroke
     uint16_t outputScancode;   // Output scancode (if Replace)
-    uint32_t modifiers;        // Active modifiers during processing
     bool injectShift;          // Inject Shift modifier with output
     bool cleanupInjectedShift; // Signal cleanup needed before next event
 
-    constexpr ProcessingResult(Action a, uint16_t sc, uint32_t mods, bool shift = false,
+    constexpr ProcessingResult(Action a, uint16_t sc, bool shift = false,
                                bool cleanup = false) noexcept
-        : action(a), outputScancode(sc), modifiers(mods), injectShift(shift),
-          cleanupInjectedShift(cleanup) {}
-
-    // Helper methods for better readability
-    [[nodiscard]] constexpr bool shouldForward() const noexcept {
-        return action == Action::Forward;
-    }
-    [[nodiscard]] constexpr bool shouldReplace() const noexcept {
-        return action == Action::Replace;
-    }
-    [[nodiscard]] constexpr bool shouldConsume() const noexcept {
-        return action == Action::Consume;
-    }
+        : action(a), outputScancode(sc), injectShift(shift), cleanupInjectedShift(cleanup) {}
 };
 
 /**
@@ -74,20 +61,15 @@ class Pipeline {
             }
         }
 
-        // Return result (including modifiers, shift injection, and cleanup flag)
-        return ProcessingResult(context_.action, context_.outputScancode, context_.modifiers,
-                                context_.injectShift, context_.cleanupInjectedShift);
+        // Return result (including shift injection and cleanup flag)
+        return ProcessingResult(context_.action, context_.outputScancode, context_.injectShift,
+                                context_.cleanupInjectedShift);
     }
 
     /**
      * @brief Get number of processors in pipeline
      */
     [[nodiscard]] size_t processorCount() const noexcept { return processors_.size(); }
-
-    /**
-     * @brief Clear all processors
-     */
-    void clear() noexcept { processors_.clear(); }
 
   private:
     std::vector<std::unique_ptr<IProcessor>> processors_;

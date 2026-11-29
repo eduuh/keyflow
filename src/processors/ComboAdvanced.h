@@ -12,12 +12,11 @@ namespace keyflow {
 /**
  * @brief Advanced combo processor with key sequence output
  *
- * Can output single keys OR sequences (e.g., Shift+1 for !).
+ * Outputs a single key, optionally with injected Shift (e.g., Shift+1 for !).
  *
- * Storage is two flat vectors (physical-key combos and remapped-key combos),
- * scanned linearly per event. Typical configs have <50 combos total; a
- * contiguous scan is cache-friendlier and faster than the previous
- * unordered_map<scancode, vector<...>> bucketing.
+ * Combos match the physical key (ctx.scancode, before Rewire) and live in one
+ * flat vector scanned linearly per event. Typical configs have <50 combos; a
+ * contiguous scan is cache-friendlier than hashing.
  */
 class ComboAdvanced : public IProcessor {
   public:
@@ -32,42 +31,34 @@ class ComboAdvanced : public IProcessor {
         uint32_t requiredModifiers;    // Modifiers that must be held
         uint32_t blockedModifiers;     // Modifiers that must NOT be held
         uint16_t triggerKey;           // Key that triggers
-        std::vector<KeyAction> output; // Output sequence
+        KeyAction output;              // Output key
 
-        ComboMapping(uint32_t reqMods, uint32_t blockMods, uint16_t trigger)
-            : requiredModifiers(reqMods), blockedModifiers(blockMods), triggerKey(trigger) {}
+        ComboMapping(uint32_t reqMods, uint32_t blockMods, uint16_t trigger, KeyAction out)
+            : requiredModifiers(reqMods), blockedModifiers(blockMods), triggerKey(trigger),
+              output(out) {}
     };
 
-    void addCombo(uint32_t modifiers, uint16_t triggerKey, uint16_t outputKey,
-                  bool matchPhysical = false) {
-        ComboMapping combo(modifiers, 0, triggerKey);
-        combo.output.emplace_back(outputKey, false);
-        bucket(matchPhysical).push_back(std::move(combo));
+    void addCombo(uint32_t modifiers, uint16_t triggerKey, uint16_t outputKey) {
+        combos_.emplace_back(modifiers, 0, triggerKey, KeyAction(outputKey, false));
     }
 
-    void addComboWithShift(uint32_t modifiers, uint16_t triggerKey, uint16_t outputKey,
-                           bool matchPhysical = false) {
-        ComboMapping combo(modifiers, 0, triggerKey);
-        combo.output.emplace_back(outputKey, true);
-        bucket(matchPhysical).push_back(std::move(combo));
+    void addComboWithShift(uint32_t modifiers, uint16_t triggerKey, uint16_t outputKey) {
+        combos_.emplace_back(modifiers, 0, triggerKey, KeyAction(outputKey, true));
     }
 
-    // NoModCombos match the physical key to avoid double-transformation when a
-    // remap targets a key with a noModCombo defined.
+    // Matching the physical key avoids double-transformation when a remap
+    // targets a key with a noModCombo defined.
     void addNoModCombo(uint16_t triggerKey, uint16_t outputKey, bool withShift = false) {
-        ComboMapping combo(0, 0xFFFFFFFF, triggerKey);
-        combo.output.emplace_back(outputKey, withShift);
-        physicalCombos_.push_back(std::move(combo));
+        combos_.emplace_back(0, 0xFFFFFFFF, triggerKey, KeyAction(outputKey, withShift));
     }
 
     void addCombo(std::string_view modName, uint16_t triggerKey, uint16_t outputKey) {
-        uint32_t modBit = static_cast<uint32_t>(modifierNameToBit(modName));
-        addCombo(modBit, triggerKey, outputKey, true);
+        addCombo(static_cast<uint32_t>(modifierNameToBit(modName)), triggerKey, outputKey);
     }
 
     void addComboWithShift(std::string_view modName, uint16_t triggerKey, uint16_t outputKey) {
-        uint32_t modBit = static_cast<uint32_t>(modifierNameToBit(modName));
-        addComboWithShift(modBit, triggerKey, outputKey, true);
+        addComboWithShift(static_cast<uint32_t>(modifierNameToBit(modName)), triggerKey,
+                          outputKey);
     }
 
     bool process(Context& ctx) override {
@@ -76,17 +67,9 @@ class ComboAdvanced : public IProcessor {
                                               << ctx.outputScancode << " mods=0x" << ctx.modifiers
                                               << std::dec << "\n");
         }
-        if (matchAndApply(ctx, physicalCombos_, ctx.scancode)) {
+        if (matchAndApply(ctx, combos_, ctx.scancode)) {
             if (ctx.isDown) {
                 VERBOSE_LOG("[Combo] MATCH (physical) -> output=0x"
-                            << std::hex << ctx.outputScancode << std::dec
-                            << " injectShift=" << ctx.injectShift << "\n");
-            }
-            return true;
-        }
-        if (matchAndApply(ctx, remappedCombos_, ctx.outputScancode)) {
-            if (ctx.isDown) {
-                VERBOSE_LOG("[Combo] MATCH (remapped) -> output=0x"
                             << std::hex << ctx.outputScancode << std::dec
                             << " injectShift=" << ctx.injectShift << "\n");
             }
@@ -94,19 +77,8 @@ class ComboAdvanced : public IProcessor {
         return true;
     }
 
-    [[nodiscard]] const char* name() const noexcept override { return "ComboAdvanced"; }
-
-    [[nodiscard]] size_t comboCount() const noexcept {
-        return physicalCombos_.size() + remappedCombos_.size();
-    }
-
   private:
-    std::vector<ComboMapping> physicalCombos_;
-    std::vector<ComboMapping> remappedCombos_;
-
-    std::vector<ComboMapping>& bucket(bool matchPhysical) noexcept {
-        return matchPhysical ? physicalCombos_ : remappedCombos_;
-    }
+    std::vector<ComboMapping> combos_;
 
     static bool matchesCombo(const Context& ctx, const ComboMapping& combo) noexcept {
         if ((ctx.modifiers & combo.requiredModifiers) != combo.requiredModifiers) {
@@ -119,10 +91,7 @@ class ComboAdvanced : public IProcessor {
     }
 
     static void applyCombo(Context& ctx, const ComboMapping& combo) noexcept {
-        if (combo.output.empty()) {
-            return;
-        }
-        const auto& action = combo.output[0];
+        const auto& action = combo.output;
         ctx.outputScancode = action.scancode;
         ctx.action = Action::Replace;
         ctx.injectShift = action.withShift;

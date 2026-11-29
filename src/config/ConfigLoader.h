@@ -83,21 +83,8 @@ class ConfigLoader {
         ValidationResult result;
         result.valid = true;
 
-        // Validate remappings
-        std::unordered_set<std::string> seenFrom;
+        // Validate remappings (keys are unique; parseRemapping drops "_" comment keys)
         for (const auto& [from, to] : config.remapping) {
-            // Skip comment fields
-            if (from.find("_comment") == 0)
-                continue;
-
-            // Check for duplicates
-            if (seenFrom.count(from)) {
-                result.errors.emplace_back("remapping",
-                                           "Duplicate mapping for key: '" + from + "'");
-                result.valid = false;
-            }
-            seenFrom.insert(from);
-
             // Validate key names
             if (!KeyNameMapper::nameToScancode(from)) {
                 result.errors.emplace_back("remapping." + from, "Unknown key name: '" + from + "'");

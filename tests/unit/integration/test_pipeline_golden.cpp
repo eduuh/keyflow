@@ -512,7 +512,7 @@ TEST(GoldenPipeline, LoadAndValidateOutcomes) {
             if (result.valid) {
                 // Production only builds validated configs, so only record those.
                 Pipeline pipeline;
-                const bool built = ConfigBuilder::buildPipeline(config, pipeline, false);
+                const bool built = ConfigBuilder::buildPipeline(config, pipeline);
                 line += std::string("valid built=") + (built ? "1" : "0") + " processors=" +
                         std::to_string(pipeline.processorCount()) + " ";
             } else {
