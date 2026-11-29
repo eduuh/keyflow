@@ -75,8 +75,6 @@ class ModifierTracker : public IProcessor {
         return true; // Continue pipeline
     }
 
-    [[nodiscard]] const char* name() const noexcept override { return "ModifierTracker"; }
-
     /**
      * @brief Get current modifier state
      */
@@ -111,13 +109,6 @@ class ModifierTracker : public IProcessor {
             return it->second;
         }
         return ModifierBit::None;
-    }
-
-    /**
-     * @brief Check if a modifier name is a registered custom modifier
-     */
-    [[nodiscard]] bool isCustomModifier(const std::string& modifierName) const {
-        return customModifierNames_.find(modifierName) != customModifierNames_.end();
     }
 
     /**

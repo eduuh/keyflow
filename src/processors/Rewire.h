@@ -37,14 +37,6 @@ class Rewire : public IProcessor {
         }
     }
 
-    void clearMapping(uint16_t scancode) noexcept {
-        if (isStandard(scancode)) {
-            standardMap_[scancode] = NO_MAPPING;
-        } else {
-            extendedMap_.erase(scancode);
-        }
-    }
-
     bool process(Context& ctx) override {
         uint16_t mapped = lookup(ctx.scancode);
         if (mapped != NO_MAPPING) {
@@ -53,8 +45,6 @@ class Rewire : public IProcessor {
         }
         return true;
     }
-
-    [[nodiscard]] const char* name() const noexcept override { return "Rewire"; }
 
   private:
     static constexpr bool isStandard(uint16_t scancode) noexcept { return scancode < STANDARD_MAX; }

@@ -4,18 +4,14 @@
 
 using namespace keyflow;
 
-// Documents the two-bucket invariant: ComboAdvanced stores combos in either
-// physicalCombos_ (matched against ctx.scancode) or remappedCombos_ (matched
-// against ctx.outputScancode). The matchPhysical flag picks the bucket.
-// Layer mappings and noModCombos go to physical (the bug-fix from d276816
-// for noModCombo double-transformation).
+// ComboAdvanced matches combos against the physical key (ctx.scancode), not
+// the post-Rewire output — the bug-fix from d276816 for noModCombo
+// double-transformation.
 
-// Physical-key bucket: combo registered with matchPhysical=true matches on
-// the pre-Rewire scancode, ignoring whatever Rewire produced.
+// A combo matches on the pre-Rewire scancode, ignoring whatever Rewire produced.
 TEST(ComboAdvancedTest, MatchPhysicalKey) {
   ComboAdvanced combo;
-  combo.addCombo(static_cast<uint32_t>(ModifierBit::LeftAlt), SC_A, SC_LEFT,
-                 true);
+  combo.addCombo(static_cast<uint32_t>(ModifierBit::LeftAlt), SC_A, SC_LEFT);
 
   Context ctx;
   ctx.scancode = SC_A;       // Physical key
@@ -27,26 +23,6 @@ TEST(ComboAdvancedTest, MatchPhysicalKey) {
 
   EXPECT_EQ(ctx.action, Action::Replace);
   EXPECT_EQ(ctx.outputScancode, SC_LEFT);
-}
-
-// Remapped-key bucket: combo registered with matchPhysical=false matches on
-// the post-Rewire scancode. Used for combos that should fire on the user's
-// logical key, not their physical key.
-TEST(ComboAdvancedTest, MatchRemappedKey) {
-  ComboAdvanced combo;
-  combo.addCombo(static_cast<uint32_t>(ModifierBit::LeftCtrl), SC_B, SC_INSERT,
-                 false);
-
-  Context ctx;
-  ctx.scancode = SC_A;       // Physical
-  ctx.outputScancode = SC_B; // After Rewire
-  ctx.isDown = true;
-  ctx.modifiers = static_cast<uint32_t>(ModifierBit::LeftCtrl);
-
-  combo.process(ctx);
-
-  EXPECT_EQ(ctx.action, Action::Replace);
-  EXPECT_EQ(ctx.outputScancode, SC_INSERT);
 }
 
 // NoModCombo's blockedModifiers=0xFFFFFFFF semantics: the combo fires ONLY

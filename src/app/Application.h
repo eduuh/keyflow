@@ -1,9 +1,7 @@
 #pragma once
 
-#include "app/Config.h"
 #include "app/KidsMode.h"
 #include "app/OutputDispatcher.h"
-#include "hardware/Scancodes.h"
 #include "pipeline/Pipeline.h"
 #include "platform/IPlatform.h"
 
@@ -11,9 +9,6 @@
 #include <memory>
 
 namespace keyflow {
-
-// Forward declaration
-class ModifierTracker;
 
 /**
  * @brief Main application encapsulating keyflow runtime state
@@ -65,42 +60,20 @@ class Application {
         return true;
     }
 
-    // Called from both the main thread (Ctrl+Escape branch) and the Windows
-    // console-ctrl handler thread on Ctrl+C / window close, so running_ is atomic.
+    // Called on the main thread: from the Ctrl+Escape branch, and from the
+    // shutdown callback that IPlatformInit::processSignals() runs after a
+    // signal or console-ctrl handler sets its pending flag.
     void requestShutdown() noexcept { running_.store(false, std::memory_order_relaxed); }
 
     [[nodiscard]] bool isRunning() const noexcept {
         return running_.load(std::memory_order_relaxed);
     }
 
-    Config& config() noexcept { return config_; }
-    const Config& config() const noexcept { return config_; }
-
     IHardwareIO& hardware() noexcept { return *hardware_; }
     Pipeline& pipeline() noexcept { return pipeline_; }
     ISystemTray& sysTray() noexcept { return *sysTray_; }
     OutputDispatcher& dispatcher() noexcept { return dispatcher_; }
     KidsMode& kidsMode() noexcept { return kidsMode_; }
-
-    ModifierTracker& modifierTracker() noexcept { return *modifierTracker_; }
-    void setModifierTracker(ModifierTracker* tracker) noexcept { modifierTracker_ = tracker; }
-
-    /**
-     * @brief Release all held modifier keys
-     *
-     * Called during shutdown or emergency cleanup to ensure
-     * no keys are left stuck in the down position.
-     */
-    void releaseAllModifiers() noexcept {
-        hardware_->sendKey(SC_LSHIFT, false);
-        hardware_->sendKey(SC_RSHIFT, false);
-        hardware_->sendKey(SC_LCTRL, false);
-        hardware_->sendKey(SC_RCTRL, false);
-        hardware_->sendKey(SC_LALT, false);
-        hardware_->sendKey(SC_RALT, false);
-        hardware_->sendKey(SC_LWIN, false);
-        hardware_->sendKey(SC_RWIN, false);
-    }
 
     void shutdown() noexcept {
         if (hardware_ && hardware_->isInitialized()) {
@@ -110,14 +83,12 @@ class Application {
     }
 
   private:
-    Config config_;
     std::unique_ptr<IHardwareIO> hardware_;
     std::unique_ptr<ISystemTray> sysTray_;
     Pipeline pipeline_;
     OutputDispatcher dispatcher_;
     KidsMode kidsMode_;
     std::atomic<bool> running_{true};
-    ModifierTracker* modifierTracker_ = nullptr;
 };
 
 } // namespace keyflow

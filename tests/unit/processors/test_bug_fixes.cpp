@@ -19,7 +19,7 @@ TEST(BugFixTest, ShiftMappingsRequireShiftModifier) {
 
     // Simulate config: RALT+J → Shift+Equals (+)
     // User presses RALT+J (no Shift), system outputs + (with injected Shift)
-    combo.addComboWithShift(static_cast<uint32_t>(ModifierBit::RightAlt), SC_J, SC_EQUALS, true);
+    combo.addComboWithShift(static_cast<uint32_t>(ModifierBit::RightAlt), SC_J, SC_EQUALS);
 
     // Test 1: RALT+J (without holding Shift) should output + with Shift injection
     {

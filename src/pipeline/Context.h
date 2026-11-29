@@ -25,7 +25,7 @@ enum class Action {
  *
  * Design:
  * - Input fields: Set once at start (scancode, isDown)
- * - State fields: Set by processors (tapped, repeat, modifiers)
+ * - State fields: Set by processors (modifiers)
  * - Output fields: Determine result (action, outputScancode)
  */
 struct Context {
@@ -34,11 +34,7 @@ struct Context {
     bool isDown;       // true = press, false = release
 
     // ===== STATE (set by processors) =====
-    bool tapped = false;      // Was this a tap? (TapDetector)
-    bool tappedSlow = false;  // Was this a slow tap?
-    bool tapHoldMake = false; // Tap-hold transition?
-    bool repeat = false;      // Hardware key repeat?
-    uint32_t modifiers = 0;   // Current modifier state (bitmask)
+    uint32_t modifiers = 0; // Current modifier state (bitmask)
 
     // ===== OUTPUT (determines result) =====
     Action action = Action::Forward;   // What to do with this keystroke
@@ -55,21 +51,10 @@ struct Context {
         outputScancode = event.scancode; // Default: no change
 
         // Reset state
-        tapped = false;
-        tappedSlow = false;
-        tapHoldMake = false;
-        repeat = event.action == KeyAction::Repeat;
         modifiers = 0;
         action = Action::Forward;
         injectShift = false;
         cleanupInjectedShift = false;
-    }
-
-    // Helper methods for better readability
-    [[nodiscard]] constexpr bool isKeyDown() const noexcept { return isDown; }
-    [[nodiscard]] constexpr bool isKeyUp() const noexcept { return !isDown; }
-    [[nodiscard]] constexpr bool hasModifier(uint32_t modBit) const noexcept {
-        return (modifiers & modBit) != 0;
     }
 };
 

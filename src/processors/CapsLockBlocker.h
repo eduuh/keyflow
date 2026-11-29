@@ -31,8 +31,6 @@ class CapsLockBlocker : public IProcessor {
 
         return true; // Continue pipeline
     }
-
-    [[nodiscard]] const char* name() const noexcept override { return "CapsLockBlocker"; }
 };
 
 } // namespace keyflow

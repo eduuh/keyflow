@@ -51,12 +51,7 @@ enum class ModifierBit : uint32_t {
     Custom22 = 1 << 30,
     Custom23 = 1u << 31,
 
-    // Convenience aliases for layer systems
     None = 0,
-    AnyShift = LeftShift | RightShift,
-    AnyCtrl = LeftCtrl | RightCtrl,
-    AnyAlt = LeftAlt | RightAlt,
-    AnyWin = LeftWin | RightWin,
 };
 
 /**
@@ -212,41 +207,6 @@ constexpr ModifierBit getCustomModifierBit(int index) noexcept {
         default:
             return ModifierBit::None;
     }
-}
-
-/**
- * @brief Check if any shift key is pressed
- */
-[[nodiscard]] constexpr bool hasAnyShift(uint32_t modifiers) noexcept {
-    return (modifiers & (ModifierBit::LeftShift | ModifierBit::RightShift)) != 0;
-}
-
-/**
- * @brief Check if any ctrl key is pressed
- */
-[[nodiscard]] constexpr bool hasAnyCtrl(uint32_t modifiers) noexcept {
-    return (modifiers & (ModifierBit::LeftCtrl | ModifierBit::RightCtrl)) != 0;
-}
-
-/**
- * @brief Check if any alt key is pressed
- */
-[[nodiscard]] constexpr bool hasAnyAlt(uint32_t modifiers) noexcept {
-    return (modifiers & (ModifierBit::LeftAlt | ModifierBit::RightAlt)) != 0;
-}
-
-/**
- * @brief Check if any win/super key is pressed
- */
-[[nodiscard]] constexpr bool hasAnyWin(uint32_t modifiers) noexcept {
-    return (modifiers & (ModifierBit::LeftWin | ModifierBit::RightWin)) != 0;
-}
-
-/**
- * @brief Check if no modifiers are pressed
- */
-[[nodiscard]] constexpr bool hasNoModifiers(uint32_t modifiers) noexcept {
-    return modifiers == 0;
 }
 
 } // namespace keyflow

@@ -42,11 +42,6 @@ class IProcessor {
      * @return true to continue pipeline, false to stop immediately
      */
     [[nodiscard]] virtual bool process(Context& ctx) = 0;
-
-    /**
-     * @brief Get processor name for debugging/logging
-     */
-    [[nodiscard]] virtual const char* name() const noexcept { return "IProcessor"; }
 };
 
 } // namespace keyflow

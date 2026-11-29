@@ -27,17 +27,6 @@ class LayerTriggerBlocker : public IProcessor {
     void addPhysicalTrigger(uint16_t scancode) { physicalTriggers_.insert(scancode); }
 
     /**
-     * @brief Add a trigger key to block by scancode (for custom modifiers)
-     * Alias for addPhysicalTrigger for backward compatibility
-     */
-    void addTriggerByScancode(uint16_t scancode) { addPhysicalTrigger(scancode); }
-
-    /**
-     * @brief Add a trigger key to block (after remapping) - deprecated, use addTriggerByScancode
-     */
-    void addTrigger(uint16_t scancode) { addTriggerByScancode(scancode); }
-
-    /**
      * @brief Add trigger by name (e.g., "LALT", "RALT")
      * Checks ctx.outputScancode (after remapping) for standard layer triggers
      */
@@ -71,8 +60,6 @@ class LayerTriggerBlocker : public IProcessor {
 
         return true; // Continue pipeline
     }
-
-    [[nodiscard]] const char* name() const noexcept override { return "LayerTriggerBlocker"; }
 
     [[nodiscard]] size_t triggerCount() const noexcept {
         return physicalTriggers_.size() + outputTriggers_.size();
