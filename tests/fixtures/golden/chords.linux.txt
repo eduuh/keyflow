@@ -1,0 +1,11 @@
+layer-trigger-released-first: [PE038 -> -] [P0025 -> PE04B] [RE038 -> -] [T0025 -> TE04B] [R0025 -> RE04B] mods=00000000
+layer-switch-while-key-held: [P0038 -> -] [P0024 -> P002B] [PE038 -> -] [R0024 -> R002B] [P0024 -> P002B] [R0024 -> R002B] [RE038 -> -] [R0038 -> -] mods=00000000
+custom-mod-then-key: [PE05B -> PE05B] [P0023 -> P004D] [R0023 -> R004D] [RE05B -> RE05B] mods=00000000
+shift-held-then-shift-combo: [P002A -> P001D] [P0002 -> P0002] [R0002 -> R0002] [R002A -> R001D] mods=00000000
+two-shift-combos-overlap: [P0002 -> P002A P0002] [P0029 -> P0035] [R0002 -> R0002] [R0029 -> R0035 R002A] mods=00000000
+same-key-two-sources: [P001E@1 -> P001E@1] [P001E@2 -> -] [T001E@2 -> -] [T001E@1 -> T001E@1] [R001E@1 -> -] [R001E@2 -> R001E@1] mods=00000000
+same-output-two-inputs: [PE038 -> -] [P0025 -> PE04B] [RE038 -> -] [PE04B -> -] [R0025 -> -] [RE04B -> RE04B] mods=00000000
+repeat-without-press: [T001E -> -] [R001E -> -] mods=00000000
+native-passthrough: [P0123n -> P0123n] [T0123n -> T0123n] [R0123n -> R0123n] mods=00000000
+shutdown-with-keys-held: [P002A -> P001D] [PE038 -> -] [P0025 -> PE04B] [P0002 -> P0002] [shutdown -> R0002 RE04B R001D] mods=00000000
+capslock-tap: [P003A -> P002A] [R003A -> R002A] mods=00000000

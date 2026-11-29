@@ -53,6 +53,7 @@ target_include_directories(keyflow_tests
 target_compile_definitions(keyflow_tests PRIVATE
     KEYFLOW_CONFIG_PATH="${CMAKE_SOURCE_DIR}/src/config.json"
     KEYFLOW_DESIGNER_CONFIG_PATH="${CMAKE_SOURCE_DIR}/designer/public/eduuh-dh-config.json"
+    KEYFLOW_GOLDEN_DIR="${CMAKE_SOURCE_DIR}/tests/fixtures/golden"
 )
 
 # Set C++17 standard (matching main project)
