@@ -2,6 +2,7 @@
 
 import argparse
 import grp
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -10,6 +11,7 @@ import re
 import shutil
 import stat
 import subprocess
+import sys
 
 
 LIBRARY = Path("/usr/local/lib/keyflow")
@@ -237,6 +239,19 @@ def install(plan, dry_run=False):
     print("Installed but not started or enabled. Existing remappers are unchanged.")
 
 
+def warn_layout():
+    """Reuse check-config.py's layout check; never let it block installation."""
+    spec = importlib.util.spec_from_file_location("check_config", SOURCE / "check-config.py")
+    checker = importlib.util.module_from_spec(spec)
+    try:
+        spec.loader.exec_module(checker)
+        warning = checker.layout_warning(checker.active_layouts())
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return
+    if warning:
+        print(warning, file=sys.stderr)
+
+
 def main():
     parser = argparse.ArgumentParser(description="Fresh, opt-in Linux Keyflow service installation")
     parser.add_argument("--binary", required=True)
@@ -247,6 +262,7 @@ def main():
     args = parser.parse_args()
     try:
         install(make_plan(args), args.dry_run)
+        warn_layout()
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
         parser.exit(1, f"Installation refused/failed: {error}. No capture was started.\n")
 

@@ -4,6 +4,9 @@
 import argparse
 import json
 from pathlib import Path
+import shutil
+import subprocess
+import sys
 
 
 INSTALLED = Path("/etc/keyflow/config.json")
@@ -35,6 +38,34 @@ def differences(reference, installed):
             if expected.get(path, MISSING) != actual.get(path, MISSING)]
 
 
+def active_layouts(run=subprocess.run):
+    """Return the XKB layouts keyflow's output will be read with, or None if unknown."""
+    # Hyprland's keymap on the virtual keyboard is what actually decodes keyflow's keycodes.
+    if shutil.which("hyprctl"):
+        result = run(["hyprctl", "devices", "-j"], stdout=subprocess.PIPE,
+                     stderr=subprocess.DEVNULL, text=True, timeout=5)
+        if result.returncode == 0:
+            for keyboard in json.loads(result.stdout).get("keyboards", []):
+                if keyboard.get("name") == "keyflow-virtual-keyboard":
+                    return keyboard.get("layout", "").split(",")
+    if shutil.which("localectl"):
+        result = run(["localectl", "status"], stdout=subprocess.PIPE,
+                     stderr=subprocess.DEVNULL, text=True, timeout=5)
+        for line in result.stdout.splitlines():
+            key, _, value = line.partition(":")
+            if key.strip() == "X11 Layout":
+                return value.strip().split(",")
+    return None
+
+
+def layout_warning(layouts):
+    """Keyflow emits US keycodes (Shift+2 for @), so another first layout garbles symbols."""
+    if layouts is None or layouts[0] == "us":
+        return None
+    return (f"Warning: keyboard layout is {','.join(layouts)!r}, but keyflow's symbols assume 'us'. "
+            "Set kb_layout = \"us\" in Hyprland and run: sudo localectl set-x11-keymap us")
+
+
 def show(value):
     return "(missing)" if value is MISSING else json.dumps(value)
 
@@ -49,6 +80,12 @@ def main():
                            json.loads(args.installed.read_text()))
     except (OSError, ValueError) as error:
         parser.exit(2, f"Cannot compare configs: {error}\n")
+    try:
+        warning = layout_warning(active_layouts())
+    except (OSError, ValueError, subprocess.SubprocessError):
+        warning = None
+    if warning:
+        print(warning, file=sys.stderr)
     if not diff:
         print(f"In sync: {args.installed} matches {args.reference}")
         return
