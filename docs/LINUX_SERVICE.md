@@ -30,7 +30,9 @@ The service does not restart automatically or reconnect a lost device.
 ## Prerequisites and device selection
 
 Use Linux with systemd, udev, Python 3, `systemd-sysusers`, `setfacl`, and the
-system libevdev runtime. For example:
+system libevdev runtime. Use the US keyboard layout: Keyflow emits US keycodes
+(`@` is Shift+2), so a layout such as `gb` types the wrong symbols. Set
+`kb_layout = "us"` in Hyprland and run `sudo localectl set-x11-keymap us`. For example:
 
 ```sh
 # Ubuntu 24.04
@@ -154,6 +156,10 @@ The check exits 0 when the two match. It exits 1 on drift and prints each differ
 key with both values, for example
 `remapping.Enter: reference="RightShift" installed="Enter"`. Layer keys are named
 by layer. Pass `--reference <file>` to compare against another file.
+
+The check, and `install.py`, also warn when the active layout is not `us`.
+They read Hyprland's keymap for `keyflow-virtual-keyboard` when Hyprland is running,
+and `localectl` otherwise. The warning never changes the exit code.
 
 To get this warning automatically after every `git pull` or checkout, install the
 hooks once per clone:

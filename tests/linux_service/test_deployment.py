@@ -256,6 +256,33 @@ class ConfigDriftTests(unittest.TestCase):
         self.assertNotIn("_comment", result.stdout)
 
 
+class LayoutCheckTests(unittest.TestCase):
+    @staticmethod
+    def runner(outputs):
+        def run(arguments, **_):
+            return types.SimpleNamespace(returncode=0, stdout=outputs[arguments[0]])
+        return run
+
+    def test_hyprland_keymap_on_virtual_keyboard_wins(self):
+        devices = json.dumps({"keyboards": [
+            {"name": "at-translated-set-2-keyboard", "layout": "us"},
+            {"name": "keyflow-virtual-keyboard", "layout": "gb"},
+        ]})
+        run = self.runner({"hyprctl": devices, "localectl": "   X11 Layout: us\n"})
+        with patch.object(checker.shutil, "which", return_value="/usr/bin/x"):
+            self.assertEqual(checker.active_layouts(run), ["gb"])
+
+    def test_falls_back_to_localectl_without_hyprland(self):
+        run = self.runner({"localectl": "   X11 Layout: gb\n    X11 Model: pc105\n"})
+        with patch.object(checker.shutil, "which", side_effect=lambda name: name == "localectl"):
+            self.assertEqual(checker.active_layouts(run), ["gb"])
+
+    def test_only_a_non_us_first_layout_warns(self):
+        self.assertIsNone(checker.layout_warning(["us", "dk"]))
+        self.assertIsNone(checker.layout_warning(None))
+        self.assertIn("'gb'", checker.layout_warning(["gb"]))
+
+
 class DeployConfigTests(unittest.TestCase):
     def setUp(self):
         self.directory = tempfile.TemporaryDirectory()
