@@ -1,0 +1,42 @@
+valid-minimal: valid built=1 processors=0 remap=0 nomod=0 custom=0 layers=0 caps=0
+valid-comment-keys: valid built=1 processors=1 remap=1 nomod=0 custom=0 layers=0 caps=0
+missing-version: throw: Config must contain 'version' field
+remap-non-string-ignored: valid built=1 processors=0 remap=0 nomod=0 custom=0 layers=0 caps=0
+remap-unknown-key: invalid remap=1 nomod=0 custom=0 layers=0 caps=0
+    remapping.Nope | Unknown key name: 'Nope'
+remap-unknown-target: invalid remap=1 nomod=0 custom=0 layers=0 caps=0
+    remapping.A | Unknown target key: 'Nope'
+nomod-not-array: throw: noModCombos must be an array
+nomod-missing-output: throw: noModCombo must have 'key' and 'output' fields
+nomod-unknown-names: invalid remap=0 nomod=1 custom=0 layers=0 caps=0
+    noModCombos[0].key | Unknown key name: 'Nope'
+    noModCombos[0].output | Unknown key name: 'Nada'
+custom-not-array: throw: customModifiers must be an array
+custom-missing-name: throw: customModifier must have 'key' and 'modifierName' fields
+custom-bad-values: invalid remap=0 nomod=0 custom=3 layers=0 caps=0
+    customModifiers[0].key | Unknown key name: 'Nope'
+    customModifiers[0].modifierName | Modifier name cannot be empty
+    customModifiers[2].modifierName | Duplicate modifier name: 'M'
+custom-too-many: invalid remap=0 nomod=0 custom=24 layers=0 caps=0
+    customModifiers[23] | Maximum 23 custom modifiers allowed (limit reached)
+layers-not-array: throw: layers must be an array
+layer-missing-name: throw: Layer must have 'name' field
+layer-missing-trigger: throw: Layer must have 'trigger' or 'triggers' field
+layer-missing-mappings: throw: Layer must have 'mappings' field
+layer-trigger-array-and-triggers: valid built=1 processors=3 remap=0 nomod=0 custom=0 layers=1 caps=0 [x triggers=LALT,RALT, maps=1 shift=0]
+layer-empty-trigger-array: invalid remap=0 nomod=0 custom=0 layers=1 caps=0 [ triggers= maps=0 shift=0]
+    layers[0].name | Layer name cannot be empty
+    layers[0].triggers | Layer must have at least one trigger
+layer-unknown-trigger: invalid remap=0 nomod=0 custom=0 layers=1 caps=0 [x triggers=NOPE, maps=0 shift=0]
+    layers[0].trigger | Unknown trigger modifier: 'NOPE'
+layer-custom-trigger: valid built=1 processors=3 remap=0 nomod=0 custom=1 layers=1 caps=0 [x triggers=SP, maps=1 shift=0]
+layer-unknown-mapping: invalid remap=0 nomod=0 custom=0 layers=1 caps=0 [x triggers=LALT, maps=1 shift=0]
+    layers[0].mappings.Nope | Unknown key name: 'Nope'
+    layers[0].mappings.Nope | Unknown target key: 'Nada'
+shiftmap-not-array: throw: shiftMappings must be an array
+shiftmap-missing-output: throw: shiftMapping must have 'key' and 'output' fields
+shiftmap-unknown-names: invalid remap=0 nomod=0 custom=0 layers=1 caps=0 [x triggers=LALT, maps=0 shift=1]
+    layers[0].shiftMappings[0].key | Unknown key name: 'Nope'
+    layers[0].shiftMappings[0].output | Unknown key name: 'Nada'
+overrides-not-object: throw: platformOverrides must be an object
+caps-flag: valid built=1 processors=1 remap=0 nomod=0 custom=0 layers=0 caps=1

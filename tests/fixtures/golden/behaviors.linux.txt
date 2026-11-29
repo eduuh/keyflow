@@ -1,0 +1,104 @@
+customMod:WIN_MOD kind=CustomModifier in=E05B out=0000 shift=0 bit=00000200 block=0 layer=
+layer:Arrows and Symbols Layer:RALT:A kind=LayerMapping in=001E out=002B shift=0 bit=00000020 block=0 layer=Arrows and Symbols Layer
+layer:Arrows and Symbols Layer:RALT:Apostrophe kind=LayerMapping in=0028 out=001C shift=0 bit=00000020 block=0 layer=Arrows and Symbols Layer
+layer:Arrows and Symbols Layer:RALT:D kind=LayerMapping in=0020 out=000A shift=0 bit=00000020 block=0 layer=Arrows and Symbols Layer
+layer:Arrows and Symbols Layer:RALT:Enter kind=LayerMapping in=001C out=0036 shift=0 bit=00000020 block=0 layer=Arrows and Symbols Layer
+layer:Arrows and Symbols Layer:RALT:K kind=LayerMapping in=0025 out=E04B shift=0 bit=00000020 block=0 layer=Arrows and Symbols Layer
+layer:Arrows and Symbols Layer:RALT:L kind=LayerMapping in=0026 out=E050 shift=0 bit=00000020 block=0 layer=Arrows and Symbols Layer
+layer:Arrows and Symbols Layer:RALT:LeftShift kind=LayerMapping in=002A out=001D shift=0 bit=00000020 block=0 layer=Arrows and Symbols Layer
+layer:Arrows and Symbols Layer:RALT:O kind=LayerMapping in=0018 out=E048 shift=0 bit=00000020 block=0 layer=Arrows and Symbols Layer
+layer:Arrows and Symbols Layer:RALT:RightShift kind=LayerMapping in=0036 out=E01D shift=0 bit=00000020 block=0 layer=Arrows and Symbols Layer
+layer:Arrows and Symbols Layer:RALT:S kind=LayerMapping in=001F out=0001 shift=0 bit=00000020 block=0 layer=Arrows and Symbols Layer
+layer:Arrows and Symbols Layer:RALT:Semicolon kind=LayerMapping in=0027 out=E04D shift=0 bit=00000020 block=0 layer=Arrows and Symbols Layer
+layer:Arrows and Symbols Layer:RALT:X kind=LayerMapping in=002D out=0029 shift=0 bit=00000020 block=0 layer=Arrows and Symbols Layer
+layer:Numpad Layer:LALT:0 kind=LayerMapping in=000B out=0009 shift=0 bit=00000010 block=0 layer=Numpad Layer
+layer:Numpad Layer:LALT:9 kind=LayerMapping in=000A out=0008 shift=0 bit=00000010 block=0 layer=Numpad Layer
+layer:Numpad Layer:LALT:Apostrophe kind=LayerMapping in=0028 out=000B shift=0 bit=00000010 block=0 layer=Numpad Layer
+layer:Numpad Layer:LALT:Enter kind=LayerMapping in=001C out=0036 shift=0 bit=00000010 block=0 layer=Numpad Layer
+layer:Numpad Layer:LALT:I kind=LayerMapping in=0017 out=0005 shift=0 bit=00000010 block=0 layer=Numpad Layer
+layer:Numpad Layer:LALT:J kind=LayerMapping in=0024 out=002B shift=0 bit=00000010 block=0 layer=Numpad Layer
+layer:Numpad Layer:LALT:K kind=LayerMapping in=0025 out=0002 shift=0 bit=00000010 block=0 layer=Numpad Layer
+layer:Numpad Layer:LALT:L kind=LayerMapping in=0026 out=0003 shift=0 bit=00000010 block=0 layer=Numpad Layer
+layer:Numpad Layer:LALT:LeftShift kind=LayerMapping in=002A out=001D shift=0 bit=00000010 block=0 layer=Numpad Layer
+layer:Numpad Layer:LALT:Minus kind=LayerMapping in=000C out=000A shift=0 bit=00000010 block=0 layer=Numpad Layer
+layer:Numpad Layer:LALT:O kind=LayerMapping in=0018 out=0006 shift=0 bit=00000010 block=0 layer=Numpad Layer
+layer:Numpad Layer:LALT:P kind=LayerMapping in=0019 out=0007 shift=0 bit=00000010 block=0 layer=Numpad Layer
+layer:Numpad Layer:LALT:RightShift kind=LayerMapping in=0036 out=E01D shift=0 bit=00000010 block=0 layer=Numpad Layer
+layer:Numpad Layer:LALT:Semicolon kind=LayerMapping in=0027 out=0004 shift=0 bit=00000010 block=0 layer=Numpad Layer
+layer:Win Layer:WIN_MOD:A kind=LayerMapping in=001E out=004F shift=0 bit=00000200 block=0 layer=Win Layer
+layer:Win Layer:WIN_MOD:D kind=LayerMapping in=0020 out=0051 shift=0 bit=00000200 block=0 layer=Win Layer
+layer:Win Layer:WIN_MOD:F kind=LayerMapping in=0021 out=004B shift=0 bit=00000200 block=0 layer=Win Layer
+layer:Win Layer:WIN_MOD:G kind=LayerMapping in=0022 out=004C shift=0 bit=00000200 block=0 layer=Win Layer
+layer:Win Layer:WIN_MOD:H kind=LayerMapping in=0023 out=004D shift=0 bit=00000200 block=0 layer=Win Layer
+layer:Win Layer:WIN_MOD:J kind=LayerMapping in=0024 out=0047 shift=0 bit=00000200 block=0 layer=Win Layer
+layer:Win Layer:WIN_MOD:S kind=LayerMapping in=001F out=0050 shift=0 bit=00000200 block=0 layer=Win Layer
+modRemap:CapsLock kind=ModifierRemap in=003A out=002A shift=0 bit=00000000 block=0 layer=
+modRemap:Enter kind=ModifierRemap in=001C out=0036 shift=0 bit=00000000 block=0 layer=
+modRemap:LeftCtrl kind=ModifierRemap in=001D out=0038 shift=0 bit=00000000 block=0 layer=
+modRemap:LeftShift kind=ModifierRemap in=002A out=001D shift=0 bit=00000000 block=0 layer=
+modRemap:PrintScreen kind=ModifierRemap in=E037 out=E05B shift=0 bit=00000000 block=0 layer=
+modRemap:RightCtrl kind=ModifierRemap in=E01D out=E037 shift=0 bit=00000000 block=0 layer=
+modRemap:RightShift kind=ModifierRemap in=0036 out=E01D shift=0 bit=00000000 block=0 layer=
+noModCombo:0 kind=NoModCombo in=000B out=000B shift=1 bit=00000000 block=0 layer=
+noModCombo:1 kind=NoModCombo in=0002 out=0002 shift=1 bit=00000000 block=0 layer=
+noModCombo:2 kind=NoModCombo in=0003 out=001A shift=0 bit=00000000 block=0 layer=
+noModCombo:3 kind=NoModCombo in=0004 out=001B shift=0 bit=00000000 block=0 layer=
+noModCombo:4 kind=NoModCombo in=0005 out=0028 shift=1 bit=00000000 block=0 layer=
+noModCombo:5 kind=NoModCombo in=0006 out=001A shift=1 bit=00000000 block=0 layer=
+noModCombo:6 kind=NoModCombo in=0007 out=001B shift=1 bit=00000000 block=0 layer=
+noModCombo:7 kind=NoModCombo in=0008 out=0009 shift=1 bit=00000000 block=0 layer=
+noModCombo:8 kind=NoModCombo in=0009 out=0035 shift=0 bit=00000000 block=0 layer=
+noModCombo:9 kind=NoModCombo in=000A out=0028 shift=0 bit=00000000 block=0 layer=
+noModCombo:Equals kind=NoModCombo in=000D out=002B shift=0 bit=00000000 block=0 layer=
+noModCombo:Grave kind=NoModCombo in=0029 out=0035 shift=1 bit=00000000 block=0 layer=
+noModCombo:Minus kind=NoModCombo in=000C out=000A shift=1 bit=00000000 block=0 layer=
+noModCombo:RightBracket kind=NoModCombo in=001B out=0027 shift=1 bit=00000000 block=0 layer=
+noModCombo:Tab kind=NoModCombo in=000F out=000F shift=0 bit=00000000 block=0 layer=
+remap:Apostrophe kind=Remap in=0028 out=0018 shift=0 bit=00000000 block=0 layer=
+remap:B kind=Remap in=0030 out=000C shift=0 bit=00000000 block=0 layer=
+remap:Backslash kind=Remap in=002B out=000D shift=0 bit=00000000 block=0 layer=
+remap:Backspace kind=Remap in=000E out=000E shift=0 bit=00000000 block=0 layer=
+remap:C kind=Remap in=002E out=0030 shift=0 bit=00000000 block=0 layer=
+remap:Comma kind=Remap in=0033 out=0023 shift=0 bit=00000000 block=0 layer=
+remap:D kind=Remap in=0020 out=001F shift=0 bit=00000000 block=0 layer=
+remap:Delete kind=Remap in=E053 out=E053 shift=0 bit=00000000 block=0 layer=
+remap:E kind=Remap in=0012 out=0021 shift=0 bit=00000000 block=0 layer=
+remap:Escape kind=Remap in=0001 out=0001 shift=0 bit=00000000 block=0 layer=
+remap:F kind=Remap in=0021 out=0014 shift=0 bit=00000000 block=0 layer=
+remap:G kind=Remap in=0022 out=0020 shift=0 bit=00000000 block=0 layer=
+remap:H kind=Remap in=0023 out=0035 shift=0 bit=00000000 block=0 layer=
+remap:I kind=Remap in=0017 out=0026 shift=0 bit=00000000 block=0 layer=
+remap:J kind=Remap in=0024 out=0025 shift=0 bit=00000000 block=0 layer=
+remap:K kind=Remap in=0025 out=0031 shift=0 bit=00000000 block=0 layer=
+remap:L kind=Remap in=0026 out=0012 shift=0 bit=00000000 block=0 layer=
+remap:LeftBracket kind=Remap in=001A out=0027 shift=0 bit=00000000 block=0 layer=
+remap:N kind=Remap in=0031 out=002C shift=0 bit=00000000 block=0 layer=
+remap:O kind=Remap in=0018 out=0016 shift=0 bit=00000000 block=0 layer=
+remap:P kind=Remap in=0019 out=0015 shift=0 bit=00000000 block=0 layer=
+remap:Period kind=Remap in=0034 out=0033 shift=0 bit=00000000 block=0 layer=
+remap:R kind=Remap in=0013 out=0019 shift=0 bit=00000000 block=0 layer=
+remap:S kind=Remap in=001F out=0013 shift=0 bit=00000000 block=0 layer=
+remap:Semicolon kind=Remap in=0027 out=0017 shift=0 bit=00000000 block=0 layer=
+remap:Slash kind=Remap in=0035 out=0034 shift=0 bit=00000000 block=0 layer=
+remap:Space kind=Remap in=0039 out=0039 shift=0 bit=00000000 block=0 layer=
+remap:T kind=Remap in=0014 out=0022 shift=0 bit=00000000 block=0 layer=
+remap:Tab kind=Remap in=000F out=000F shift=0 bit=00000000 block=0 layer=
+remap:U kind=Remap in=0016 out=0024 shift=0 bit=00000000 block=0 layer=
+remap:X kind=Remap in=002D out=002E shift=0 bit=00000000 block=0 layer=
+remap:Y kind=Remap in=0015 out=002F shift=0 bit=00000000 block=0 layer=
+remap:Z kind=Remap in=002C out=002D shift=0 bit=00000000 block=0 layer=
+shift:Arrows and Symbols Layer:RALT:C kind=LayerShiftMapping in=002E out=0008 shift=1 bit=00000020 block=0 layer=Arrows and Symbols Layer
+shift:Arrows and Symbols Layer:RALT:E kind=LayerShiftMapping in=0012 out=0033 shift=1 bit=00000020 block=0 layer=Arrows and Symbols Layer
+shift:Arrows and Symbols Layer:RALT:F kind=LayerShiftMapping in=0021 out=0002 shift=1 bit=00000020 block=0 layer=Arrows and Symbols Layer
+shift:Arrows and Symbols Layer:RALT:G kind=LayerShiftMapping in=0022 out=0035 shift=1 bit=00000020 block=0 layer=Arrows and Symbols Layer
+shift:Arrows and Symbols Layer:RALT:Q kind=LayerShiftMapping in=0010 out=0003 shift=1 bit=00000020 block=0 layer=Arrows and Symbols Layer
+shift:Arrows and Symbols Layer:RALT:R kind=LayerShiftMapping in=0013 out=0034 shift=1 bit=00000020 block=0 layer=Arrows and Symbols Layer
+shift:Arrows and Symbols Layer:RALT:T kind=LayerShiftMapping in=0014 out=0007 shift=1 bit=00000020 block=0 layer=Arrows and Symbols Layer
+shift:Arrows and Symbols Layer:RALT:U kind=LayerShiftMapping in=0016 out=000D shift=1 bit=00000020 block=0 layer=Arrows and Symbols Layer
+shift:Arrows and Symbols Layer:RALT:V kind=LayerShiftMapping in=002F out=002B shift=1 bit=00000020 block=0 layer=Arrows and Symbols Layer
+shift:Arrows and Symbols Layer:RALT:W kind=LayerShiftMapping in=0011 out=0029 shift=1 bit=00000020 block=0 layer=Arrows and Symbols Layer
+shift:Arrows and Symbols Layer:RALT:Z kind=LayerShiftMapping in=002C out=0009 shift=1 bit=00000020 block=0 layer=Arrows and Symbols Layer
+shift:Numpad Layer:LALT:Comma kind=LayerShiftMapping in=0033 out=0004 shift=1 bit=00000010 block=0 layer=Numpad Layer
+shift:Numpad Layer:LALT:M kind=LayerShiftMapping in=0032 out=0006 shift=1 bit=00000010 block=0 layer=Numpad Layer
+shift:Numpad Layer:LALT:N kind=LayerShiftMapping in=0031 out=0005 shift=1 bit=00000010 block=0 layer=Numpad Layer
+shift:Numpad Layer:LALT:U kind=LayerShiftMapping in=0016 out=000D shift=1 bit=00000010 block=0 layer=Numpad Layer
