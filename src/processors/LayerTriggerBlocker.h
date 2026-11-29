@@ -33,7 +33,7 @@ class LayerTriggerBlocker : public IProcessor {
     void addTrigger(std::string_view name) {
         ModifierBit modBit = modifierNameToBit(name);
         if (modBit != ModifierBit::None) {
-            uint16_t scancode = getScancodeFromModifier(modBit);
+            uint16_t scancode = getModifierScancode(modBit);
             if (scancode != 0) {
                 outputTriggers_.insert(scancode);
             }
@@ -68,31 +68,6 @@ class LayerTriggerBlocker : public IProcessor {
   private:
     std::unordered_set<uint16_t> physicalTriggers_; // Custom modifiers (check ctx.scancode)
     std::unordered_set<uint16_t> outputTriggers_;   // Standard layers (check ctx.outputScancode)
-
-    constexpr uint16_t getScancodeFromModifier(ModifierBit modBit) const noexcept {
-        switch (modBit) {
-            case ModifierBit::LeftAlt:
-                return SC_LALT;
-            case ModifierBit::RightAlt:
-                return SC_RALT;
-            case ModifierBit::LeftCtrl:
-                return SC_LCTRL;
-            case ModifierBit::RightCtrl:
-                return SC_RCTRL;
-            case ModifierBit::LeftShift:
-                return SC_LSHIFT;
-            case ModifierBit::RightShift:
-                return SC_RSHIFT;
-            case ModifierBit::LeftWin:
-                return SC_LWIN;
-            case ModifierBit::RightWin:
-                return SC_RWIN;
-            case ModifierBit::PrintScreen:
-                return SC_PRINTSCREEN;
-            default:
-                return 0;
-        }
-    }
 };
 
 } // namespace keyflow

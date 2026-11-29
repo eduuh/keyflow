@@ -46,13 +46,17 @@ std::vector<std::string> readLines(const std::string& path) {
     return lines;
 }
 
-void expectGolden(const std::string& name, const std::vector<std::string>& actual) {
-    const std::string path = goldenPath(name);
+bool updatingGolden() {
 #ifdef _MSC_VER
 #    pragma warning(suppress : 4996) // getenv: read-only use in a test
 #endif
     const char* update = std::getenv("KEYFLOW_UPDATE_GOLDEN");
-    if (update != nullptr && std::string(update) == "1") {
+    return update != nullptr && std::string(update) == "1";
+}
+
+void expectGolden(const std::string& name, const std::vector<std::string>& actual) {
+    const std::string path = goldenPath(name);
+    if (updatingGolden()) {
         std::ofstream out(path, std::ios::binary | std::ios::trunc);
         ASSERT_TRUE(out.good()) << "cannot write " << path;
         for (const auto& line : actual) {
@@ -493,6 +497,27 @@ TEST(GoldenPipeline, BehaviorsPerPlatformVariant) {
         SCOPED_TRACE(variant);
         const auto config = ConfigLoader::loadFromString(configVariant(raw, variant));
         expectGolden("behaviors." + variant + ".txt", behaviorLines(config));
+    }
+}
+
+// The explicit platform parameter must reproduce exactly what the re-keyed
+// override (the path the fixtures were recorded with) produces.
+TEST(GoldenPipeline, ExplicitPlatformMatchesFixtures) {
+    if (updatingGolden()) {
+        GTEST_SKIP() << "fixtures are written by the re-keyed tests";
+    }
+    const std::pair<const char*, ConfigPlatform> platforms[] = {
+        {"base", ConfigPlatform::None},
+        {"linux", ConfigPlatform::Linux},
+        {"mac", ConfigPlatform::Mac},
+        {"windows", ConfigPlatform::Windows},
+    };
+    for (const auto& [variant, platform] : platforms) {
+        SCOPED_TRACE(variant);
+        const auto config = ConfigLoader::loadFromFile(KEYFLOW_CONFIG_PATH, platform);
+        expectGolden(std::string("behaviors.") + variant + ".txt", behaviorLines(config));
+        auto harness = PipelineHarness::fromConfig(config);
+        expectGolden(std::string("matrix.") + variant + ".txt", driveMatrix(harness));
     }
 }
 
