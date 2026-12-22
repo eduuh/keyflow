@@ -182,7 +182,7 @@ enabling an inactive Keyflow service:
 sudo systemctl stop keyflow-trial-rollback.timer keyflow-trial-rollback.service
 systemctl is-active keyflow.service
 systemctl --user is-active kanata.service
-sudo systemctl enable keyflow.service
+sudo systemctl enable keyflow.service  # also starts it whenever the keyboard is plugged in
 systemctl --user disable kanata.service
 ```
 
