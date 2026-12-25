@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   resolve:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-24.04' }}
     outputs:
       tag: ${{ steps.ref.outputs.tag }}
       sha: ${{ steps.ref.outputs.sha }}
@@ -58,7 +58,7 @@ jobs:
           - platform: windows
             os: windows-2022
           - platform: linux
-            os: ubuntu-24.04
+            os: ${{ vars.CI_RUNNER || 'ubuntu-24.04' }}
     env:
       BUILD_CONFIG: ${{ matrix.config }}
       SOURCE_COMMIT: ${{ needs.resolve.outputs.sha }}
@@ -156,7 +156,7 @@ jobs:
 
   publish:
     needs: [resolve, build]
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-24.04' }}
     permissions:
       contents: write
     env:
