@@ -28,6 +28,25 @@ events to disk, so leave it off for normal use.
 
 Press `Ctrl+Escape` to exit.
 
+### Plugging and unplugging keyboards
+
+Keyboards can be plugged in and removed while keyflow runs. The Interception driver
+only serves the device numbers 0-9, though, and Windows gives a reconnected keyboard
+a new, higher number. Past 9, the keyboard does not type at all, even without keyflow.
+keyflow shows a notification when this happens.
+
+To fix it, run this once from PowerShell **as administrator**, then reconnect the keyboard:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\windows\keyboard-slots.ps1 -Action Install
+```
+
+It makes Windows reuse free numbers below 10, now and at every startup, without
+changing the driver. At most 10 keyboard devices can be connected at once, and some
+keyboards count as two. `-Action Status` shows the current numbers and
+`-Action Uninstall` removes the fix. The technique comes from
+[interception-driver-fix](https://github.com/hygorostrowskij/interception-driver-fix).
+
 ### Kids mode
 
 Press `F12` to lock the keyboard: every key press is swallowed until you press

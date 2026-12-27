@@ -10,6 +10,7 @@
 #include <cstdint>
 #include <unordered_map>
 #include <unordered_set>
+#include <vector>
 
 namespace keyflow {
 
@@ -55,6 +56,23 @@ class OutputDispatcher {
             return false;
         }
         return press(binding.output, binding.native);
+    }
+
+    // An unplugged keyboard never sends its key-ups; release what it still holds.
+    [[nodiscard]] bool releaseSource(uint16_t source) {
+        std::vector<uint32_t> inputs;
+        for (const auto& [KEY, BINDING] : held_) {
+            if (BINDING.sources.count(source) != 0) {
+                inputs.push_back(KEY);
+            }
+        }
+        bool ok = true;
+        for (const auto KEY : inputs) {
+            ok = process(KeyEvent(static_cast<uint16_t>(KEY), KeyAction::Release, source,
+                                  (KEY >> 16U) != 0)) &&
+                 ok;
+        }
+        return ok;
     }
 
     [[nodiscard]] bool physicalCtrlHeld() const noexcept {
