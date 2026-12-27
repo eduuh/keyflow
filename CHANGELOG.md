@@ -7,7 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-27
+
+### Before you upgrade
+- **Keep your own `config.json`.** The bundled Eduuh-DH layout has changed: the left
+  Windows key now opens a workspace layer instead of acting as Alt, and Shift and
+  Ctrl work inside the Numpad and Arrows layers.
+- **F12 now locks and unlocks the keyboard** (kids mode), so it no longer reaches
+  your apps. If the keyboard seems dead, press F12.
+- **Windows: if reconnected keyboards stop typing**, run
+  `scripts\windows\keyboard-slots.ps1 -Action Install` once as administrator. See
+  "Plugging and unplugging keyboards" in the README.
+
 ### Added
+- Kids mode: F12 locks the keyboard until it is pressed again.
+- Linux: the install and config-check scripts warn when the keyboard layout is not US.
+- `platformOverrides` in `config.json` for per-platform settings.
+- Web designer: redesigned, with simpler layout creation and platform overrides.
 - Experimental Linux evdev/uinput runtime with explicitly selected keyboards
   and unchanged Windows JSON layouts.
 - Opt-in Linux systemd installation and archived Kanata rollback tools, with
@@ -19,6 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Press/repeat/release output ownership and balanced shutdown across sources.
 - Shipped layer metadata and custom-trigger config compatibility.
 - Linux virtual-output identity and delayed udev access during startup.
+- Linux: the keyflow service starts again when its keyboard is plugged back in.
 - Windows: unplugging a keyboard no longer stops Keyflow or leaves its held keys
   and layers stuck, and capture is re-applied when a keyboard is plugged in.
 - Windows: keyboards no longer go dead after repeated reconnects once
@@ -132,6 +149,8 @@ shutdown.
   skipped and the OS saw a stuck shift on the next keystroke. The fix sends
   the safety SHIFT UP unconditionally whenever a shift has been injected.
 
-[Unreleased]: https://github.com/eduuh/keyflow/compare/v2.1.0...HEAD
+[Unreleased]: https://github.com/eduuh/keyflow/compare/v2.2.0...HEAD
+[2.2.0]: https://github.com/eduuh/keyflow/compare/v2.1.1...v2.2.0
+[2.1.1]: https://github.com/eduuh/keyflow/compare/v2.1.0...v2.1.1
 [2.1.0]: https://github.com/eduuh/keyflow/compare/v2.0.2...v2.1.0
 [2.0.2]: https://github.com/eduuh/keyflow/releases/tag/v2.0.2
