@@ -2,6 +2,7 @@
 
 #include "hardware/KeyEvent.h"
 
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <optional>
@@ -29,6 +30,11 @@ class IHardwareIO {
     [[nodiscard]] virtual bool supportsKey(uint16_t) const noexcept { return true; }
     [[nodiscard]] virtual bool activate() noexcept { return isInitialized(); }
     virtual void requestStop() noexcept {}
+    // Hotplug results gathered by waitForKey(); each call returns and clears them.
+    // Sources whose keyboard was unplugged, so keys they still hold can be released.
+    [[nodiscard]] virtual std::vector<uint16_t> takeDisconnectedSources() noexcept { return {}; }
+    // Number of connected keyboards the backend cannot capture; 0 if nothing new.
+    [[nodiscard]] virtual size_t takeUnreachableKeyboards() noexcept { return 0; }
     [[nodiscard]] virtual bool hasFailed() const noexcept { return false; }
     [[nodiscard]] virtual std::string_view lastError() const noexcept { return {}; }
 };

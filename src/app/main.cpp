@@ -157,6 +157,24 @@ bool processEvent(Application& app, const KeyEvent& event) {
     return true;
 }
 
+bool processHotplug(Application& app) {
+    for (const auto SOURCE : app.hardware().takeDisconnectedSources()) {
+        if (!app.dispatcher().releaseSource(SOURCE)) {
+            std::cerr << "[Main] Keyboard output failed: " << app.hardware().lastError() << "\n";
+            app.requestShutdown();
+            return false;
+        }
+    }
+    if (const auto COUNT = app.hardware().takeUnreachableKeyboards(); COUNT != 0) {
+        const auto MESSAGE = std::to_string(COUNT) +
+                             " connected keyboard device(s) got no Interception driver slot and "
+                             "may not type. See \"Plugging and unplugging keyboards\" in the README.";
+        std::cerr << "[Main] " << MESSAGE << "\n";
+        app.sysTray().showNotification("Keyflow: keyboard not reachable", MESSAGE);
+    }
+    return true;
+}
+
 bool runEventLoop(Application& app, IPlatformInit& platform) {
     // 50ms timeout: idle wakes happen ~20 Hz (cheap tray pump) while real key
     // events still unblock waitForKey immediately, so typing latency is unaffected.
@@ -176,6 +194,9 @@ bool runEventLoop(Application& app, IPlatformInit& platform) {
             std::cerr << "[Main] Keyboard input failed: " << app.hardware().lastError() << "\n";
             app.requestShutdown();
             break;
+        }
+        if (!processHotplug(app)) {
+            return false;
         }
         if (!event) {
             // Idle tick: pump tray messages a second time before waiting again.

@@ -121,6 +121,8 @@ jobs:
           Copy-Item LICENSE, README.md, THIRD_PARTY_NOTICES.md, BUILD.md $folder
           New-Item -ItemType Directory -Force "$folder/docs" | Out-Null
           Copy-Item "docs/*" "$folder/docs/" -Recurse
+          New-Item -ItemType Directory -Force "$folder/scripts" | Out-Null
+          Copy-Item "scripts/windows" "$folder/scripts/" -Recurse
           $env:SOURCE_COMMIT | Out-File -Encoding ASCII "$folder/SOURCE_COMMIT"
           # Retain the established Windows download filename.
           Compress-Archive -Path "$folder/*" -DestinationPath keyflow-release.zip

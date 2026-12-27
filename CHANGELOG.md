@@ -19,6 +19,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Press/repeat/release output ownership and balanced shutdown across sources.
 - Shipped layer metadata and custom-trigger config compatibility.
 - Linux virtual-output identity and delayed udev access during startup.
+- Windows: unplugging a keyboard no longer stops Keyflow or leaves its held keys
+  and layers stuck, and capture is re-applied when a keyboard is plugged in.
+- Windows: keyboards no longer go dead after repeated reconnects once
+  `scripts/windows/keyboard-slots.ps1 -Action Install` has been run. Keyflow warns
+  when a connected keyboard is out of the Interception driver's reach.
 
 ## [2.1.1] - 2026-05-28
 

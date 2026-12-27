@@ -97,7 +97,7 @@ if(KEYFLOW_HAS_PLATFORM_BACKEND)
     add_executable(keyflow ${SOURCES})
 
     if(WIN32)
-        target_link_libraries(keyflow PRIVATE interception)
+        target_link_libraries(keyflow PRIVATE interception cfgmgr32)
 
         # Release builds: no console window. Process lives in the system tray.
         # /ENTRY:mainCRTStartup lets us keep the standard `int main(argc, argv)`

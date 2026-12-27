@@ -153,6 +153,35 @@ TEST(OutputDispatcherTest, FailedReleaseIsRetriedDuringShutdown) {
   expectEvent(hardware.events.at(2), SC_A, KeyAction::Release);
 }
 
+TEST(OutputDispatcherTest, UnpluggedSourceReleasesOnlyKeysItAloneHolds) {
+  Pipeline pipeline;
+  RecordingHardware hardware;
+  OutputDispatcher dispatcher(pipeline, hardware);
+  ASSERT_TRUE(dispatcher.process(KeyEvent(SC_A, KeyAction::Press, 1)));
+  ASSERT_TRUE(dispatcher.process(KeyEvent(SC_B, KeyAction::Press, 1)));
+  ASSERT_TRUE(dispatcher.process(KeyEvent(SC_B, KeyAction::Press, 2)));
+  ASSERT_EQ(hardware.events.size(), 2u);
+
+  ASSERT_TRUE(dispatcher.releaseSource(1));
+  ASSERT_EQ(hardware.events.size(), 3u);
+  expectEvent(hardware.events.at(2), SC_A, KeyAction::Release);
+
+  ASSERT_TRUE(dispatcher.process(KeyEvent(SC_B, KeyAction::Release, 2)));
+  ASSERT_EQ(hardware.events.size(), 4u);
+  expectEvent(hardware.events.at(3), SC_B, KeyAction::Release);
+}
+
+TEST(OutputDispatcherTest, UnplugWhileHoldingLayerTriggerLeavesTheLayer) {
+  auto harness =
+      keyflow::testing::PipelineHarness::fromConfigFile(KEYFLOW_CONFIG_PATH);
+  RecordingHardware hardware;
+  OutputDispatcher dispatcher(harness.pipeline(), hardware);
+  ASSERT_TRUE(dispatcher.process(KeyEvent(SC_RALT, KeyAction::Press, 2)));
+  ASSERT_NE(harness.currentModifiers(), 0u);
+  ASSERT_TRUE(dispatcher.releaseSource(2));
+  EXPECT_EQ(harness.currentModifiers(), 0u);
+}
+
 TEST(OutputDispatcherTest, OnlyOnePhysicalSourceOwnsRepeatAtATime) {
   Pipeline pipeline;
   RecordingHardware hardware;
